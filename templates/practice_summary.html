@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}Practice Summary: {{ practice_session.skill }} | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-success bg-opacity-10 text-success small fw-semibold mb-2">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Practice Session Completed</span>
+            </div>
+            <h2 class="fw-bold mb-1">{{ practice_session.skill }} Performance Report</h2>
+            <p class="text-muted small mb-0">
+                <span class="badge bg-warning text-dark me-2">{{ practice_session.category or 'Practice' }}</span>
+                <span class="badge bg-secondary me-2">{{ practice_session.difficulty }} Level</span>
+                <span>Completed on {{ practice_session.completed_at.strftime('%Y-%m-%d %H:%M') if practice_session.completed_at else 'Just now' }}</span>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/practice/setup" class="btn btn-warning fw-bold px-3">
+                <i class="bi bi-arrow-repeat me-1"></i> Drill Another Domain
+            </a>
+            <a href="/dashboard" class="btn btn-outline-secondary">
+                <i class="bi bi-speedometer2 me-1"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Top Summary Metrics Cards -->
+    <div class="row g-4 mb-4">
+        <!-- Score Card / 100 -->
+        <div class="col-lg-4 col-md-6">
+            <div class="card shadow-sm border-0 h-100 p-4 text-center bg-white">
+                <small class="text-muted text-uppercase fw-bold d-block mb-1">Overall Practice Score</small>
+                {% set score_100 = summary.overall_score_100|int %}
+                <h1 class="display-3 fw-bold my-auto {% if score_100 >= 75 %}text-success{% elif score_100 >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                    {{ score_100 }}<span class="fs-4 text-muted">/100</span>
+                </h1>
+                <div class="mt-2">
+                    <span class="badge {{ summary.level_badge }} px-3 py-2 fs-6">
+                        {{ summary.performance_level }}
+                    </span>
+                </div>
+                <small class="text-muted mt-2 d-block">Raw Average: {{ summary.overall_score_10 }}/10</small>
+            </div>
+        </div>
+
+        <!-- Accuracy & Attempted Breakdown -->
+        <div class="col-lg-4 col-md-6">
+            <div class="card shadow-sm border-0 h-100 p-4 bg-white">
+                <small class="text-muted text-uppercase fw-bold d-block mb-3">Accuracy &amp; Completion</small>
+                <div class="d-flex justify-content-between align-items-baseline mb-2">
+                    <span class="h2 fw-bold text-dark mb-0">{{ summary.accuracy_percentage }}%</span>
+                    <span class="badge bg-light text-dark border">Accuracy Rate</span>
+                </div>
+                <div class="progress mb-4" style="height: 10px;">
+                    <div class="progress-bar {% if summary.accuracy_percentage >= 75 %}bg-success{% elif summary.accuracy_percentage >= 50 %}bg-warning{% else %}bg-danger{% endif %}"
+                         role="progressbar"
+                         style="width: {{ summary.accuracy_percentage }}%;"></div>
+                </div>
+
+                <div class="row g-2 text-center pt-2 border-top">
+                    <div class="col-4">
+                        <small class="text-muted d-block" style="font-size: 0.75rem;">Attempted</small>
+                        <h5 class="fw-bold mb-0 text-primary">{{ summary.attempted_questions }}</h5>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted d-block" style="font-size: 0.75rem;">Correct</small>
+                        <h5 class="fw-bold mb-0 text-success">{{ summary.correct_answers }}</h5>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted d-block" style="font-size: 0.75rem;">Total</small>
+                        <h5 class="fw-bold mb-0 text-dark">{{ summary.total_questions }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Session Overview Stats -->
+        <div class="col-lg-4 col-md-12">
+            <div class="card shadow-sm border-0 h-100 p-4 bg-white">
+                <small class="text-muted text-uppercase fw-bold d-block mb-3">Session Breakdown</small>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <span><i class="bi bi-check-circle-fill text-success me-2"></i>Correct / High Scoring</span>
+                        <span class="badge bg-success bg-opacity-10 text-success fw-bold">{{ summary.correct_answers }} Qs</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <span><i class="bi bi-x-circle-fill text-danger me-2"></i>Incorrect / Low Scoring</span>
+                        <span class="badge bg-danger bg-opacity-10 text-danger fw-bold">{{ summary.incorrect_answers }} Qs</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <span><i class="bi bi-dash-circle-fill text-muted me-2"></i>Unanswered Questions</span>
+                        <span class="badge bg-light text-muted fw-bold">{{ summary.unanswered_questions }} Qs</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                        <span><i class="bi bi-sliders text-primary me-2"></i>Target Difficulty</span>
+                        <span class="fw-bold text-dark">{{ summary.difficulty }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Strong Areas & Improvement Suggestions -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100 bg-white">
+                <div class="card-header bg-success bg-opacity-10 py-3 border-0">
+                    <h6 class="fw-bold text-success mb-0">
+                        <i class="bi bi-shield-check me-2"></i>Demonstrated Strengths
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small">
+                        {% for st in summary.strong_areas %}
+                            <li class="d-flex align-items-start gap-2">
+                                <i class="bi bi-check2-circle text-success fs-6 mt-1"></i>
+                                <span class="text-dark fw-medium">{{ st }}</span>
+                            </li>
+                        {% else %}
+                            <li class="text-muted">Complete more questions to build strong domain areas.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100 bg-white">
+                <div class="card-header bg-warning bg-opacity-10 py-3 border-0">
+                    <h6 class="fw-bold text-warning-dark mb-0">
+                        <i class="bi bi-lightbulb-fill me-2"></i>Actionable Improvement Advice
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small">
+                        {% for tip in summary.suggestions %}
+                            <li class="d-flex align-items-start gap-2">
+                                <i class="bi bi-arrow-right-circle text-warning fs-6 mt-1"></i>
+                                <span class="text-dark fw-medium">{{ tip }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Question-by-Question Detailed Review -->
+    <div class="card shadow-sm border-0 mb-5 bg-white">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold text-dark">
+                <i class="bi bi-card-checklist text-primary me-2"></i>Question-by-Question Review ({{ questions|length }} Questions)
+            </h5>
+            <span class="text-muted small">Review all submitted answers, model solutions, and feedback</span>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="accordion" id="practiceReviewAccordion">
+                {% for q in questions %}
+                    {% set fb = q.get_feedback() %}
+                    {% set is_good = (q.is_correct or (q.score is not none and q.score >= 6.0)) %}
+                    <div class="accordion-item border rounded-3 mb-3 overflow-hidden shadow-xs">
+                        <h2 class="accordion-header" id="heading_{{ q.id }}">
+                            <button class="accordion-button {% if not loop.first %}collapsed{% endif %} py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_{{ q.id }}">
+                                <div class="d-flex justify-content-between align-items-center w-100 pe-3 flex-wrap gap-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge {% if is_good %}bg-success{% elif q.user_answer %}bg-danger{% else %}bg-secondary{% endif %} rounded-circle p-2" style="width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;">
+                                            {{ q.question_index + 1 }}
+                                        </span>
+                                        <span class="fw-bold text-dark text-truncate" style="max-width: 500px;">
+                                            {{ q.question_text }}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        {% if q.user_answer %}
+                                            <span class="badge {% if is_good %}bg-success bg-opacity-10 text-success border border-success border-opacity-25{% else %}bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25{% endif %} fw-bold px-3 py-1">
+                                                {% if q.score is not none %}Score: {{ q.score }}/10{% else %}Answered{% endif %}
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-light text-muted border px-3 py-1">Unanswered</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </button>
+                        </h2>
+                        <div id="collapse_{{ q.id }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" data-bs-parent="#practiceReviewAccordion">
+                            <div class="accordion-body p-4 bg-light bg-opacity-50">
+
+                                <div class="row g-3 mb-3">
+                                    <!-- User Answer -->
+                                    <div class="col-md-6">
+                                        <small class="text-muted fw-bold text-uppercase d-block mb-1">Your Submitted Answer:</small>
+                                        <div class="p-3 bg-white border rounded-3 small text-dark" style="min-height: 80px; white-space: pre-wrap;">
+                                            {% if q.user_answer %}
+                                                {{ q.user_answer }}
+                                            {% else %}
+                                                <em class="text-muted">Question was left unanswered.</em>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <!-- Model Answer / Solution -->
+                                    <div class="col-md-6">
+                                        <small class="text-success fw-bold text-uppercase d-block mb-1">Correct Answer / Model Solution:</small>
+                                        <div class="p-3 bg-white border border-success border-opacity-25 rounded-3 small text-dark" style="min-height: 80px; white-space: pre-wrap;">
+                                            {{ fb.better_answer or q.explanation or q.correct_answer }}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {% if fb.strengths or fb.weaknesses %}
+                                    <div class="row g-2 mt-1">
+                                        {% if fb.strengths %}
+                                            <div class="col-md-6">
+                                                <small class="text-success fw-bold d-block">Strengths:</small>
+                                                <small class="text-muted">{{ fb.strengths|join(', ') }}</small>
+                                            </div>
+                                        {% endif %}
+                                        {% if fb.weaknesses %}
+                                            <div class="col-md-6">
+                                                <small class="text-danger fw-bold d-block">Areas to Improve:</small>
+                                                <small class="text-muted">{{ fb.weaknesses|join(', ') }}</small>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card-footer bg-white py-3 border-top d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Reviewed all {{ questions|length }} questions.</span>
+            <div class="d-flex gap-2">
+                <a href="/practice/setup" class="btn btn-warning fw-bold px-4">
+                    <i class="bi bi-play-circle-fill me-1"></i> Practice Another Domain
+                </a>
+                <a href="/dashboard" class="btn btn-primary fw-semibold px-4">
+                    Go to Dashboard &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

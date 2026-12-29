@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}AI Skill Gap Analysis | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header Banner -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-violet bg-opacity-10 text-primary small fw-semibold mb-2">
+                <i class="bi bi-lightning-charge-fill"></i>
+                <span>NLP Competency Cross-Matching</span>
+            </div>
+            <h2 class="fw-bold mb-1">AI Skill Gap Analysis</h2>
+            <p class="text-muted small mb-0">Cross-reference your extracted resume skills against target job description requirements to pinpoint exact proficiencies and missing competencies.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/interview/setup" class="btn btn-primary">
+                <i class="bi bi-mic-fill me-1"></i> Start Mock Interview
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Analysis Configuration Form -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h5 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-sliders text-primary me-2"></i>Configure New Analysis
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    {% if resumes and jds %}
+                        <form method="POST" action="/skill-gap" id="skillGapForm">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Select Your Candidate Resume <span class="text-danger">*</span></label>
+                                <select name="resume_id" class="form-select form-select-lg" required>
+                                    <option value="">-- Choose Resume --</option>
+                                    {% for r in resumes %}
+                                        <option value="{{ r.id }}" {% if loop.first %}selected{% endif %}>
+                                            {{ r.filename }} (Uploaded: {{ r.uploaded_at.strftime('%Y-%m-%d') }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">Skills extracted from this document will be assessed.</div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Select Target Job Description <span class="text-danger">*</span></label>
+                                <select name="jd_id" class="form-select form-select-lg" required>
+                                    <option value="">-- Choose Target Job Posting --</option>
+                                    {% for j in jds %}
+                                        <option value="{{ j.id }}" {% if loop.first %}selected{% endif %}>
+                                            {{ j.company_name }} &bull; {{ j.job_role }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <div class="form-text">Qualifications &amp; tech stack requirements will serve as the benchmark.</div>
+                            </div>
+
+                            <div class="card bg-light border-0 p-3 mb-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="force_refresh" value="true" id="forceRefresh">
+                                    <label class="form-check-label fw-semibold text-dark small" for="forceRefresh">
+                                        Force fresh AI evaluation
+                                    </label>
+                                </div>
+                                <div class="text-muted small mt-1 ps-4">Check to bypass cached results and re-run live Gemini analysis.</div>
+                            </div>
+
+                            <button type="submit" id="analyzeBtn" class="btn btn-primary w-100 btn-lg fw-bold shadow-sm">
+                                <span id="btnSpinner" class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true"></span>
+                                <span id="btnText"><i class="bi bi-cpu me-2"></i>Analyze Competency Match</span>
+                            </button>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-warning py-4 mb-0">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <i class="bi bi-exclamation-triangle-fill fs-4 text-warning"></i>
+                                <h6 class="fw-bold mb-0 text-dark">Prerequisites Required</h6>
+                            </div>
+                            <p class="text-muted small mb-3">You need at least one uploaded Resume and one Job Description to perform an AI Skill Gap Analysis.</p>
+                            <div class="d-flex gap-2">
+                                <a href="/resume" class="btn btn-sm btn-primary">Upload Resume</a>
+                                <a href="/jd" class="btn btn-sm btn-outline-primary">Add Job Description</a>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Previous Analyses History -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0 fw-bold text-dark">
+                            <i class="bi bi-clock-history text-primary me-2"></i>Previous Gap Reports
+                        </h5>
+                    </div>
+                    <span class="badge bg-primary">{{ analyses|length }} Reports</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if analyses %}
+                        <div class="list-group list-group-flush">
+                            {% for a in analyses %}
+                                <div class="list-group-item p-3 p-md-4 d-flex justify-content-between align-items-center gap-3">
+                                    <div>
+                                        <h6 class="fw-bold text-dark mb-1">{{ a.job_description.company_name }} &bull; {{ a.job_description.job_role }}</h6>
+                                        <div class="d-flex flex-wrap gap-2 text-muted small align-items-center">
+                                            <span><i class="bi bi-file-earmark-person me-1"></i>vs {{ a.resume.filename }}</span>
+                                            <span>&bull;</span>
+                                            <span><i class="bi bi-calendar3 me-1"></i>{{ a.created_at.strftime('%b %d, %Y') }}</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <a href="/skill-gap/view/{{ a.id }}" class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-file-earmark-text-fill me-1"></i> View Report
+                                        </a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="p-5 text-center text-muted">
+                            <div class="stat-icon-wrapper stat-icon-violet mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                                <i class="bi bi-lightning-charge"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark mb-1">No Gap Reports Yet</h5>
+                            <p class="text-muted small mb-0">Select a Resume and Job Description to generate your first AI competency breakdown.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.getElementById('skillGapForm');
+    var btn = document.getElementById('analyzeBtn');
+    var spinner = document.getElementById('btnSpinner');
+    var text = document.getElementById('btnText');
+
+    if (form && btn) {
+        form.addEventListener('submit', function() {
+            btn.disabled = true;
+            if (spinner) spinner.classList.remove('d-none');
+            if (text) text.innerHTML = ' Running Gemini AI Analysis...';
+            form.submit();
+        });
+    }
+});
+</script>
+{% endblock %}

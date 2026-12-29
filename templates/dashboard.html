@@ -1,0 +1,457 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | CareerPulse AI Interview Assistant{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Hero Banner with Personalized Welcome -->
+    <div class="hero-card p-4 p-md-5 mb-4">
+        <div class="row align-items-center gy-4">
+            <div class="col-lg-8">
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-white bg-opacity-10 text-white mb-3 border border-white border-opacity-10 small">
+                    <i class="bi bi-person-check-fill text-info"></i>
+                    <span>Candidate Dashboard</span>
+                    {% if profile and profile.target_role %}
+                        <span class="opacity-50">&bull;</span>
+                        <span class="text-warning fw-semibold">{{ profile.target_role }}</span>
+                    {% endif %}
+                </div>
+                <h1 class="hero-title mb-2">
+                    Welcome back, {{ user.name }}! <span class="d-inline-block">👋</span>
+                </h1>
+                <p class="hero-lead mb-4">
+                    Your AI Career Assistant evaluates your resume against industry job descriptions, simulates adaptive interview rounds, and delivers actionable feedback to guarantee placement readiness.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="/interview/setup" class="btn btn-primary btn-lg shadow-sm">
+                        <i class="bi bi-play-circle-fill me-1"></i> Start Mock Interview
+                    </a>
+                    <a href="/practice/setup" class="btn btn-warning btn-lg shadow-sm">
+                        <i class="bi bi-bullseye me-1"></i> Skill Drill Practice
+                    </a>
+                    <a href="/skill-gap" class="btn btn-outline-light btn-lg">
+                        <i class="bi bi-lightning-charge me-1"></i> Skill Gap AI
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-4 text-center">
+                <div class="p-4 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-10 shadow-lg text-white">
+                    <small class="text-uppercase tracking-wider fw-bold text-white-50 d-block mb-2">Overall Interview Readiness</small>
+
+                    {% if stats.total_interviews > 0 %}
+                        <div class="metric-gauge my-2" style="--gauge-percent: {{ stats.readiness }}%;">
+                            <div class="metric-gauge-value">{{ stats.readiness }}%</div>
+                        </div>
+                        <div class="mt-2">
+                            <span class="badge {% if stats.readiness >= 75 %}bg-success text-white{% elif stats.readiness >= 50 %}bg-warning text-dark{% else %}bg-danger text-white{% endif %} px-3 py-2">
+                                {% if stats.readiness >= 75 %}
+                                    <i class="bi bi-shield-check me-1"></i> Placement Ready
+                                {% elif stats.readiness >= 50 %}
+                                    <i class="bi bi-arrow-repeat me-1"></i> Intermediate Readiness
+                                {% else %}
+                                    <i class="bi bi-exclamation-triangle me-1"></i> Needs Targeted Drill
+                                {% endif %}
+                            </span>
+                        </div>
+                        <small class="text-white-50 d-block mt-2">Aggregated from {{ stats.total_interviews }} completed mock rounds</small>
+                    {% else %}
+                        <div class="py-3">
+                            <i class="bi bi-speedometer2 text-white-50" style="font-size: 3rem;"></i>
+                            <h2 class="text-white my-2">-- %</h2>
+                            <p class="text-white-50 small mb-0">Complete your first mock interview to generate your live readiness KPI.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Real Database KPI Statistics Grid -->
+    <div class="row g-3 mb-4">
+        <!-- Metric 1: Total Interviews -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">Total Mock Rounds</div>
+                        <div class="stat-value">{{ stats.total_interviews }}</div>
+                    </div>
+                    <div class="stat-icon-wrapper stat-icon-indigo">
+                        <i class="bi bi-calendar2-check-fill"></i>
+                    </div>
+                </div>
+                <p class="stat-hint">
+                    {% if stats.total_interviews > 0 %}
+                        <i class="bi bi-check-circle-fill text-success me-1"></i> Completed &amp; analyzed
+                    {% else %}
+                        <i class="bi bi-info-circle me-1"></i> No interviews taken yet
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- Metric 2: Avg Correctness -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">Avg Correctness</div>
+                        <div class="stat-value text-primary">
+                            {% if stats.total_interviews > 0 %}{{ stats.avg_correctness }}<span class="fs-6 text-muted">/10</span>{% else %}--{% endif %}
+                        </div>
+                    </div>
+                    <div class="stat-icon-wrapper stat-icon-cyan">
+                        <i class="bi bi-patch-check-fill"></i>
+                    </div>
+                </div>
+                <p class="stat-hint">
+                    {% if stats.total_interviews > 0 %}
+                        Accuracy across technical &amp; aptitude answers
+                    {% else %}
+                        Awaiting interview responses
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- Metric 3: Avg Relevance -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">Avg Relevance</div>
+                        <div class="stat-value text-success">
+                            {% if stats.total_interviews > 0 %}{{ stats.avg_relevance }}<span class="fs-6 text-muted">/10</span>{% else %}--{% endif %}
+                        </div>
+                    </div>
+                    <div class="stat-icon-wrapper stat-icon-success">
+                        <i class="bi bi-bullseye"></i>
+                    </div>
+                </div>
+                <p class="stat-hint">
+                    {% if stats.total_interviews > 0 %}
+                        Job description &amp; STAR alignment score
+                    {% else %}
+                        Awaiting interview responses
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- Metric 4: JD Skill Match Avg -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">JD Match Avg</div>
+                        <div class="stat-value text-info">
+                            {% if stats.avg_match_percentage > 0 %}{{ stats.avg_match_percentage }}%{% else %}--%{% endif %}
+                        </div>
+                    </div>
+                    <div class="stat-icon-wrapper stat-icon-violet">
+                        <i class="bi bi-pie-chart-fill"></i>
+                    </div>
+                </div>
+                <p class="stat-hint">
+                    {% if stats.avg_match_percentage > 0 %}
+                        Resume compatibility against saved JDs
+                    {% else %}
+                        Run Skill Gap AI to calculate
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Action Launchpad -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0 fw-bold text-dark">
+                    <i class="bi bi-grid-fill text-primary me-2"></i>Quick Action Launchpad
+                </h5>
+                <small class="text-muted">Direct access to interview prep workflows</small>
+            </div>
+            <span class="badge bg-secondary">Core Workflows</span>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-6 col-lg">
+                    <a href="/resume" class="action-card">
+                        <div class="action-card-icon">
+                            <i class="bi bi-file-earmark-arrow-up-fill"></i>
+                        </div>
+                        <h6 class="action-card-title">Upload Resume</h6>
+                        <p class="action-card-desc">Parse &amp; extract technical skills from PDF or DOCX.</p>
+                        <div class="action-card-arrow">
+                            <span>Manage Resumes</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg">
+                    <a href="/jd" class="action-card">
+                        <div class="action-card-icon" style="background: var(--color-cyan-light); color: var(--color-cyan);">
+                            <i class="bi bi-briefcase-fill"></i>
+                        </div>
+                        <h6 class="action-card-title">Add Job Description</h6>
+                        <p class="action-card-desc">Save company roles, required skills &amp; expectations.</p>
+                        <div class="action-card-arrow" style="color: var(--color-cyan);">
+                            <span>Manage JDs</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg">
+                    <a href="/skill-gap" class="action-card">
+                        <div class="action-card-icon" style="background: var(--color-violet-light); color: var(--color-violet);">
+                            <i class="bi bi-lightning-charge-fill"></i>
+                        </div>
+                        <h6 class="action-card-title">Skill Gap AI</h6>
+                        <p class="action-card-desc">Compare Resume vs JD to uncover missing skills.</p>
+                        <div class="action-card-arrow" style="color: var(--color-violet);">
+                            <span>Run Analysis</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg">
+                    <a href="/interview/setup" class="action-card">
+                        <div class="action-card-icon" style="background: var(--color-primary-light); color: var(--color-primary);">
+                            <i class="bi bi-mic-fill"></i>
+                        </div>
+                        <h6 class="action-card-title">Mock Interview</h6>
+                        <p class="action-card-desc">Adaptive questions across 7 specialized categories.</p>
+                        <div class="action-card-arrow">
+                            <span>Launch Round</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6 col-lg">
+                    <a href="/practice/setup" class="action-card">
+                        <div class="action-card-icon" style="background: var(--color-warning-light); color: var(--color-warning-dark);">
+                            <i class="bi bi-bullseye"></i>
+                        </div>
+                        <h6 class="action-card-title">Practice Skills</h6>
+                        <p class="action-card-desc">Drill individual topics like Python, SQL &amp; DSA.</p>
+                        <div class="action-card-arrow" style="color: var(--color-warning-dark);">
+                            <span>Start Practice</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Split: Profile & Recommended Next Actions -->
+    <div class="row g-4 mb-4">
+        <!-- Left: Student Candidate Profile -->
+        <div class="col-lg-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-person-badge-fill text-primary me-2"></i>Candidate Profile
+                    </h6>
+                    <a href="/profile" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil-square me-1"></i> Edit
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="text-center pb-3 border-bottom mb-3">
+                        <div class="user-avatar-initials mx-auto mb-2" style="width: 60px; height: 60px; font-size: 1.5rem;">
+                            {{ (user.name|string)[:1]|upper }}
+                        </div>
+                        <h5 class="fw-bold mb-0 text-dark">{{ user.name }}</h5>
+                        <p class="text-muted small mb-2">{{ user.email }}</p>
+                        {% if profile and profile.target_role %}
+                            <span class="badge bg-primary px-3 py-1">{{ profile.target_role }}</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Role Not Configured</span>
+                        {% endif %}
+                    </div>
+
+                    {% if profile %}
+                        <div class="d-flex flex-column gap-2 small">
+                            <div class="d-flex justify-content-between py-1 border-bottom border-light">
+                                <span class="text-muted"><i class="bi bi-buildings me-2"></i>College:</span>
+                                <span class="fw-semibold text-dark text-end">{{ profile.college or 'Not configured' }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-1 border-bottom border-light">
+                                <span class="text-muted"><i class="bi bi-mortarboard me-2"></i>Degree:</span>
+                                <span class="fw-semibold text-dark text-end">{{ profile.degree or 'Not configured' }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-1 border-bottom border-light">
+                                <span class="text-muted"><i class="bi bi-calendar-event me-2"></i>Grad Year:</span>
+                                <span class="fw-semibold text-dark">{{ profile.graduation_year or 'Not set' }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-1 border-bottom border-light">
+                                <span class="text-muted"><i class="bi bi-bar-chart-steps me-2"></i>Experience:</span>
+                                <span class="badge bg-secondary">{{ profile.experience_level or 'Student' }}</span>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning py-2 mb-3 small">
+                            <i class="bi bi-info-circle me-1"></i> Profile details incomplete.
+                            <div class="mt-1">
+                                <a href="/profile" class="btn btn-warning btn-sm w-100 py-1" style="font-size: 0.8rem;">Complete Profile</a>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Education History (always visible) -->
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small class="text-muted fw-bold text-uppercase"><i class="bi bi-mortarboard-fill me-1 text-primary"></i>Education History:</small>
+                            <a href="/profile" class="badge bg-light text-primary text-decoration-none border">Manage</a>
+                        </div>
+                        {% if educations %}
+                            <div class="d-flex flex-column gap-2">
+                                {% for edu in educations %}
+                                    <div class="p-2 rounded bg-light border-start border-3 {% if edu.current_status == 'Pursuing' %}border-warning{% else %}border-primary{% endif %} small">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div class="fw-semibold text-dark text-truncate me-2" style="max-width: 170px;" title="{{ edu.qualification_type }}">
+                                                {{ edu.qualification_type }}
+                                            </div>
+                                            <span class="badge {% if edu.current_status == 'Pursuing' %}bg-warning text-dark{% else %}bg-success{% endif %}" style="font-size: 0.65rem;">
+                                                {{ edu.current_status }}
+                                            </span>
+                                        </div>
+                                        <div class="text-muted text-truncate small" title="{{ edu.institution_name }}">
+                                            {{ edu.institution_name }}
+                                        </div>
+                                        <div class="d-flex justify-content-between text-muted mt-1 small" style="font-size: 0.75rem;">
+                                            <span>{{ edu.start_year }} - {{ edu.passing_year }}</span>
+                                            <span class="fw-bold text-primary">
+                                                {% if edu.percentage is not none %}
+                                                    {{ "%.2f"|format(edu.percentage) }}%
+                                                {% elif edu.cgpa is not none %}
+                                                    {{ edu.cgpa }} CGPA
+                                                {% endif %}
+                                            </span>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="p-2 rounded bg-light text-center small text-muted">
+                                <span class="d-block mb-1">No qualifications added yet.</span>
+                                <a href="/profile" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size: 0.75rem;">
+                                    <i class="bi bi-plus-circle me-1"></i>Add Education
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {% if profile %}
+                        <div class="mt-3">
+                            <small class="text-muted fw-bold d-block mb-2 text-uppercase">Listed Skills:</small>
+                            {% if profile.skills %}
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for sk in profile.skills.split(',') %}
+                                        {% if sk.strip() %}
+                                            <span class="skill-tag small">{{ sk.strip() }}</span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="text-muted small mb-0">No skills added yet. Click Edit to add skills.</p>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Diagnostic Weakness & Recommended Actions -->
+        <div class="col-lg-8">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 fw-bold text-dark">
+                            <i class="bi bi-compass-fill text-primary me-2"></i>AI Diagnostic Insights &amp; Next Steps
+                        </h6>
+                    </div>
+                    {% if latest_plan %}
+                        <a href="/interview/report/{{ latest_plan.interview_id }}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-file-earmark-text me-1"></i> View Full Report
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <!-- Diagnostic Spotlight -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <div class="p-3 rounded-3 bg-light border">
+                                <small class="text-muted fw-semibold text-uppercase d-block mb-1">
+                                    <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> Most Frequent Weakness
+                                </small>
+                                <h4 class="fw-bold mb-1 {% if stats.most_frequent_weakness != 'N/A' %}text-danger{% else %}text-muted{% endif %}">
+                                    {{ stats.most_frequent_weakness }}
+                                </h4>
+                                <small class="text-muted">Identified via Pandas pattern analytics</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 rounded-3 bg-light border">
+                                <small class="text-muted fw-semibold text-uppercase d-block mb-1">
+                                    <i class="bi bi-crosshair text-primary me-1"></i> Recommended Drill
+                                </small>
+                                <h4 class="fw-bold mb-1 text-primary">
+                                    {% if stats.most_frequent_weakness != 'N/A' %}
+                                        {{ stats.most_frequent_weakness }}
+                                    {% else %}
+                                        Core CS / Technical
+                                    {% endif %}
+                                </h4>
+                                <a href="/practice/setup" class="small fw-semibold text-primary text-decoration-none">
+                                    Launch Targeted Drill &rarr;
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Items from latest plan -->
+                    {% if latest_plan and latest_plan.get_action_items() %}
+                        <div class="border rounded-3 p-3 bg-white">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="fw-bold text-dark mb-0">Priority Action Items from Recent Assessment</h6>
+                                <span class="badge bg-primary">Score: {{ latest_plan.overall_score }}/10</span>
+                            </div>
+                            <p class="text-muted small mb-3">
+                                Focus areas highlighted from weaknesses in:
+                                <strong class="text-dark">{{ latest_plan.get_weak_skills() | join(', ') }}</strong>
+                            </p>
+                            <div class="list-group list-group-flush small">
+                                {% for item in latest_plan.get_action_items()[:4] %}
+                                    <div class="list-group-item d-flex align-items-start px-0 py-2 border-0">
+                                        <div class="stat-icon-wrapper stat-icon-indigo me-3 mb-0" style="width: 28px; height: 28px; font-size: 0.85rem; border-radius: 6px;">
+                                            <i class="bi bi-check2"></i>
+                                        </div>
+                                        <div class="text-secondary lh-sm pt-1">{{ item }}</div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="p-4 text-center rounded-3 bg-light border">
+                            <i class="bi bi-journal-check text-muted" style="font-size: 2.5rem;"></i>
+                            <h6 class="fw-bold text-dark mt-2 mb-1">No Action Items Generated Yet</h6>
+                            <p class="text-muted small mb-3">Complete an adaptive mock interview to receive a full diagnostic report and tailored improvement plan.</p>
+                            <a href="/interview/setup" class="btn btn-primary btn-sm">
+                                <i class="bi bi-play-circle me-1"></i> Start Your First Mock Interview
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

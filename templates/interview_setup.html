@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Configure AI Mock Interview | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-primary bg-opacity-10 text-primary small fw-semibold mb-2">
+                <i class="bi bi-mic-fill"></i>
+                <span>Adaptive Live Simulation</span>
+            </div>
+            <h2 class="fw-bold mb-1">Configure Your AI Mock Interview</h2>
+            <p class="text-muted small mb-0">Select your benchmark resume, target role, domain category, and difficulty level for an authentic evaluation session.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/history" class="btn btn-outline-secondary">
+                <i class="bi bi-clock-history me-1"></i> Interview History
+            </a>
+        </div>
+    </div>
+
+    {% if resumes and jds %}
+        <form method="POST" action="/interview/setup" id="setupForm" data-loading-text="Generating Tailored Interview Questions...">
+            <!-- Step 1: Benchmark Documents -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <span class="badge bg-primary rounded-circle p-2" style="width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;">1</span>
+                    <h5 class="mb-0 fw-bold text-dark">Select Benchmark Documents</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Candidate Resume <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-file-earmark-person"></i></span>
+                                <select name="resume_id" class="form-select form-select-lg" required>
+                                    <option value="">-- Choose Resume --</option>
+                                    {% for r in resumes %}
+                                        <option value="{{ r.id }}" {% if loop.first %}selected{% endif %}>
+                                            {{ r.filename }} (Uploaded: {{ r.uploaded_at.strftime('%Y-%m-%d') }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-text">Questions will adapt directly to skills and projects on this resume.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Target Job Description <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-briefcase"></i></span>
+                                <select name="jd_id" class="form-select form-select-lg" required>
+                                    <option value="">-- Choose Target Role --</option>
+                                    {% for j in jds %}
+                                        <option value="{{ j.id }}" {% if loop.first %}selected{% endif %}>
+                                            {{ j.company_name }} &bull; {{ j.job_role }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-text">Evaluation criteria will reflect the exact expectations of this position.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Choose Interview Category -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <span class="badge bg-primary rounded-circle p-2" style="width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;">2</span>
+                    <h5 class="mb-0 fw-bold text-dark">Select Interview Category</h5>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Hidden input submitted with the form -->
+                    <input type="hidden" name="interview_type" id="interviewTypeInput" value="Technical">
+
+                    <div class="row g-3" id="categoryCardsGrid">
+                        <!-- Technical -->
+                        <div class="col-md-6 col-lg-4">
+                            <div class="category-card selected" data-value="Technical" onclick="selectCategory('Technical', this)">
+                                <div class="category-icon stat-icon-indigo">
+                                    <i class="bi bi-code-slash"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1 text-dark">Technical Interview</h6>
+                                <p class="text-muted small mb-0">Core CS, OOPs, DBMS, SQL, system concepts, and domain-specific questions.</p>
+                            </div>
+                        </div>
+
+                        <!-- HR & Behavioral -->
+                        <div class="col-md-6 col-lg-4">
+                            <div class="category-card" data-value="HR" onclick="selectCategory('HR', this)">
+                                <div class="category-icon stat-icon-cyan">
+                                    <i class="bi bi-people-fill"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1 text-dark">HR &amp; Behavioral</h6>
+                                <p class="text-muted small mb-0">Situational questions, leadership, conflict resolution, and the STAR framework.</p>
+                            </div>
+                        </div>
+
+                        <!-- Aptitude -->
+                        <div class="col-md-6 col-lg-4">
+                            <div class="category-card" data-value="Aptitude" onclick="selectCategory('Aptitude', this)">
+                                <div class="category-icon stat-icon-warning">
+                                    <i class="bi bi-calculator-fill"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1 text-dark">Quantitative Aptitude</h6>
+                                <p class="text-muted small mb-0">Percentages, profit/loss, time-work, speed-distance with instant 4-option MCQs.</p>
+                            </div>
+                        </div>
+
+                        <!-- Logical Reasoning -->
+                        <div class="col-md-6 col-lg-4">
+                            <div class="category-card" data-value="Logical Reasoning" onclick="selectCategory('Logical Reasoning', this)">
+                                <div class="category-icon stat-icon-violet">
+                                    <i class="bi bi-puzzle-fill"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1 text-dark">Logical Reasoning</h6>
+                                <p class="text-muted small mb-0">Number series, patterns, blood relations, syllogisms, and deduction MCQs.</p>
+                            </div>
+                        </div>
+
+                        <!-- Coding Interview -->
+                        <div class="col-md-6 col-lg-4">
+                            <div class="category-card" data-value="Coding" onclick="selectCategory('Coding', this)">
+                                <div class="category-icon stat-icon-success">
+                                    <i class="bi bi-terminal-fill"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1 text-dark">Coding &amp; DSA</h6>
+                                <p class="text-muted small mb-0">Data structures, algorithm complexity, edge-case analysis, and code design.</p>
+                            </div>
+                        </div>
+
+                        <!-- Project-Based Interview -->
+                        <div class="col-md-6 col-lg-4">
+                            <div class="category-card" data-value="Project-Based" onclick="selectCategory('Project-Based', this)">
+                                <div class="category-icon" style="background: #FDF2F8; color: #DB2777;">
+                                    <i class="bi bi-kanban-fill"></i>
+                                </div>
+                                <h6 class="fw-bold mb-1 text-dark">Project-Based</h6>
+                                <p class="text-muted small mb-0">Architecture defense, trade-offs, and technical deep-dives into your resume projects.</p>
+                            </div>
+                        </div>
+
+                        <!-- Mixed Assessment -->
+                        <div class="col-12">
+                            <div class="category-card" data-value="Mixed" onclick="selectCategory('Mixed', this)">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="category-icon mb-0" style="background: #F3E8FF; color: #9333EA;">
+                                        <i class="bi bi-stars"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold mb-0 text-dark">Mixed Comprehensive Assessment</h6>
+                                        <p class="text-muted small mb-0">A balanced, multi-round simulation combining technical, behavioral, and project questions.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Difficulty & Question Count -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <span class="badge bg-primary rounded-circle p-2" style="width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;">3</span>
+                    <h5 class="mb-0 fw-bold text-dark">Difficulty &amp; Duration</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Select Difficulty Level</label>
+                            <div class="d-flex gap-2">
+                                <div class="flex-grow-1">
+                                    <input type="radio" class="btn-check" name="difficulty" id="diffEasy" value="Easy">
+                                    <label class="btn btn-outline-secondary w-100 py-3" for="diffEasy">
+                                        <span class="fw-bold d-block">Easy</span>
+                                        <span class="small text-muted">Freshers / Basics</span>
+                                    </label>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <input type="radio" class="btn-check" name="difficulty" id="diffMed" value="Medium" checked>
+                                    <label class="btn btn-outline-primary w-100 py-3" for="diffMed">
+                                        <span class="fw-bold d-block">Medium</span>
+                                        <span class="small text-muted">Industry Standard</span>
+                                    </label>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <input type="radio" class="btn-check" name="difficulty" id="diffHard" value="Hard">
+                                    <label class="btn btn-outline-secondary w-100 py-3" for="diffHard">
+                                        <span class="fw-bold d-block">Hard</span>
+                                        <span class="small text-muted">In-Depth / Advanced</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Question Count</label>
+                            <div class="d-flex gap-2">
+                                <div class="flex-grow-1">
+                                    <input type="radio" class="btn-check" name="total_questions" id="q5" value="5" checked>
+                                    <label class="btn btn-outline-primary w-100 py-3" for="q5">
+                                        <span class="fw-bold d-block">5 Questions</span>
+                                        <span class="small text-muted">Quick Practice (~10m)</span>
+                                    </label>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <input type="radio" class="btn-check" name="total_questions" id="q10" value="10">
+                                    <label class="btn btn-outline-secondary w-100 py-3" for="q10">
+                                        <span class="fw-bold d-block">10 Questions</span>
+                                        <span class="small text-muted">Standard (~20m)</span>
+                                    </label>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <input type="radio" class="btn-check" name="total_questions" id="q15" value="15">
+                                    <label class="btn btn-outline-secondary w-100 py-3" for="q15">
+                                        <span class="fw-bold d-block">15 Questions</span>
+                                        <span class="small text-muted">Full Round (~35m)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Highlights Banner -->
+            <div class="card bg-light border-0 p-3 mb-4">
+                <div class="d-flex flex-wrap gap-4 text-muted small ps-2">
+                    <div><i class="bi bi-shield-check text-success me-1"></i> <strong>Zero Duplication:</strong> Questions verified against historical logs.</div>
+                    <div><i class="bi bi-cpu text-primary me-1"></i> <strong>Adaptive AI:</strong> Remembers weak skills to reinforce learning.</div>
+                    <div><i class="bi bi-file-earmark-bar-graph text-info me-1"></i> <strong>Instant Evaluation:</strong> Comprehensive report upon completion.</div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="startBtn" class="btn btn-primary w-100 btn-lg py-3 fw-bold shadow-lg">
+                <span id="startSpinner" class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true"></span>
+                <span id="startText"><i class="bi bi-play-circle-fill me-2"></i>Start Adaptive Mock Interview Now &rarr;</span>
+            </button>
+        </form>
+    {% else %}
+        <div class="card shadow-sm border-0 p-5 text-center">
+            <div class="stat-icon-wrapper stat-icon-warning mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <h4 class="fw-bold text-dark mb-2">Prerequisites Missing</h4>
+            <p class="text-muted mb-4" style="max-width: 500px; margin: 0 auto;">You need at least one uploaded Resume and one Job Description to configure an authentic mock interview.</p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="/resume" class="btn btn-primary">
+                    <i class="bi bi-file-earmark-arrow-up me-1"></i> Upload Resume
+                </a>
+                <a href="/jd" class="btn btn-outline-primary">
+                    <i class="bi bi-plus-circle me-1"></i> Add Job Description
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function selectCategory(category, element) {
+    document.querySelectorAll('#categoryCardsGrid .category-card').forEach(function(card) {
+        card.classList.remove('selected');
+    });
+    element.classList.add('selected');
+    var input = document.getElementById('interviewTypeInput');
+    if (input) input.value = category;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.getElementById('setupForm');
+    var btn = document.getElementById('startBtn');
+    var spinner = document.getElementById('startSpinner');
+    var text = document.getElementById('startText');
+
+    if (form && btn) {
+        form.addEventListener('submit', function() {
+            btn.disabled = true;
+            if (spinner) spinner.classList.remove('d-none');
+            if (text) text.innerHTML = ' Generating Personalized Questions...';
+            form.submit();
+        });
+    }
+});
+</script>
+{% endblock %}

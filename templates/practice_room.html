@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}Practicing: {{ practice_session.skill }} | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Top Header Bar -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="category-icon {{ domain_meta.color or 'stat-icon-warning' }}" style="width: 44px; height: 44px; font-size: 1.4rem;">
+                <i class="bi {{ domain_meta.icon or 'bi-bullseye' }}"></i>
+            </div>
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge bg-warning text-dark fw-bold px-2 py-1 small">
+                        {{ practice_session.category or 'Practice Drill' }}
+                    </span>
+                    <span class="badge bg-secondary fw-semibold px-2 py-1 small">
+                        {{ practice_session.difficulty }} Level
+                    </span>
+                </div>
+                <h4 class="mb-0 fw-bold text-dark">{{ practice_session.skill }} Practice</h4>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <a href="/practice/summary/{{ practice_session.id }}" class="btn btn-outline-danger btn-sm fw-bold px-3">
+                <i class="bi bi-flag-fill me-1"></i> Finish Practice
+            </a>
+            <a href="/practice/setup" class="btn btn-outline-secondary btn-sm" onclick="return confirm('Are you sure you want to exit to the domain catalog?')">
+                <i class="bi bi-x-lg me-1"></i> Exit
+            </a>
+        </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="card shadow-sm border-0 mb-3 bg-white p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2 small fw-bold">
+            <span class="text-primary">
+                <i class="bi bi-clock-history me-1"></i> Question {{ current_index + 1 }} of {{ total_questions }}
+            </span>
+            <span class="text-muted">
+                {{ practice_session.get_answered_count() }} of {{ total_questions }} Answered ({{ practice_session.get_progress_percentage() }}%)
+            </span>
+        </div>
+        <div class="progress" style="height: 10px; border-radius: 6px;">
+            <div class="progress-bar bg-success progress-bar-striped progress-bar-animated"
+                 role="progressbar"
+                 style="width: {{ practice_session.get_progress_percentage() }}%;"></div>
+        </div>
+
+        <!-- Question Palette Navigator (Quick Jump to any question) -->
+        <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top align-items-center">
+            <small class="text-muted fw-bold text-uppercase me-2" style="font-size: 0.75rem;">Question Navigator:</small>
+            {% for q in questions %}
+                <form method="POST" action="/practice/navigate/{{ practice_session.id }}" class="d-inline">
+                    <input type="hidden" name="target_q" value="{{ q.question_index }}">
+                    <button type="submit"
+                            class="btn btn-sm rounded-circle p-0 d-inline-flex align-items-center justify-content-center fw-bold {% if q.question_index == current_index %}btn-warning text-dark border-2 border-dark shadow-xs{% elif q.user_answer %}btn-success text-white{% else %}btn-outline-secondary{% endif %}"
+                            style="width: 32px; height: 32px; font-size: 0.8rem;"
+                            title="Question {{ q.question_index + 1 }}{% if q.user_answer %} (Answered){% endif %}">
+                        {{ q.question_index + 1 }}
+                    </button>
+                </form>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Active Question Card -->
+    <div class="card shadow-sm border-0 mb-4 bg-white">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary text-white fw-bold px-3 py-1">
+                    Question {{ current_index + 1 }}
+                </span>
+                <span class="badge bg-light text-dark border text-uppercase" style="font-size: 0.75rem;">
+                    {% if current_question.question_type == 'mcq' %}
+                        <i class="bi bi-ui-checks text-primary me-1"></i> Multiple Choice Question
+                    {% elif current_question.question_type == 'coding' %}
+                        <i class="bi bi-code-square text-success me-1"></i> Coding / Algorithm Problem
+                    {% elif current_question.question_type == 'scenario' %}
+                        <i class="bi bi-diagram-3 text-warning me-1"></i> Real-World Scenario
+                    {% else %}
+                        <i class="bi bi-journal-text text-info me-1"></i> Conceptual / Technical Question
+                    {% endif %}
+                </span>
+            </div>
+
+            {% if current_question.user_answer %}
+                <span class="badge {% if current_question.is_correct or current_question.score >= 6.0 %}bg-success{% else %}bg-danger{% endif %} text-white px-3 py-1">
+                    {% if current_question.score is not none %}Score: {{ current_question.score }}/10{% else %}Answered{% endif %}
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+            <!-- Question Prompt Box -->
+            <div class="interview-question-box mb-4" style="border-left-color: var(--color-warning);">
+                <small class="text-uppercase fw-bold text-muted d-block mb-1">Question Prompt:</small>
+                <h4 class="mb-0 text-dark fw-bold lh-base">
+                    {{ current_question.question_text }}
+                </h4>
+            </div>
+
+            <!-- Answer Submission Form -->
+            <form method="POST" action="/practice/answer/{{ practice_session.id }}/{{ current_question.id }}" id="practiceQuestionForm">
+
+                {% set options = current_question.get_options() %}
+
+                {% if current_question.question_type == 'mcq' and options %}
+                    <!-- MCQ Interface -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold mb-3 text-dark">Select the best answer:</label>
+                        <div class="row g-3">
+                            {% for opt in options %}
+                                {% set opt_letter = opt[:1]|upper %}
+                                <div class="col-12 col-md-6">
+                                    <div class="form-check card h-100 p-3 option-card border {% if current_question.user_answer and current_question.user_answer[:1]|upper == opt_letter %}border-primary bg-primary bg-opacity-10 active-option{% endif %}"
+                                         style="cursor: pointer; transition: all 0.2s;"
+                                         onclick="selectPracticeOption('{{ opt_letter }}', this)">
+                                        <input class="form-check-input me-2 visually-hidden"
+                                               type="radio"
+                                               name="answer_radio"
+                                               id="opt_{{ loop.index }}"
+                                               value="{{ opt_letter }}"
+                                               {% if current_question.user_answer and current_question.user_answer[:1]|upper == opt_letter %}checked{% endif %} required>
+                                        <label class="form-check-label w-100 fw-semibold text-dark" for="opt_{{ loop.index }}" style="cursor: pointer;">
+                                            {{ opt }}
+                                        </label>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <input type="hidden" name="answer" id="selectedAnswerInput" value="{{ current_question.user_answer or '' }}">
+                    </div>
+
+                {% elif current_question.question_type == 'coding' %}
+                    <!-- Coding Problem Interface -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-bold mb-0 text-dark">Your Code / Algorithmic Solution:</label>
+                            <span class="badge bg-secondary font-monospace">Monospaced Code Editor</span>
+                        </div>
+                        <textarea name="answer" class="form-control font-monospace" rows="10" required
+                            placeholder="// Write your code solution or algorithmic steps here...&#10;// Detail your time & space complexities."
+                            style="background-color: #f8fafc; font-size: 0.95rem; line-height: 1.5; border-radius: 10px;">{{ current_question.user_answer or '' }}</textarea>
+                    </div>
+
+                {% else %}
+                    <!-- Descriptive / Technical / Scenario Interface -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-bold mb-0 text-dark">Your Answer:</label>
+                            <span class="text-muted small">Structure your thoughts clearly</span>
+                        </div>
+                        <textarea name="answer" class="form-control" rows="7" required
+                            placeholder="Type your explanation here... Detail the core concept, implementation mechanics, practical scenarios, and performance considerations."
+                            style="font-size: 1rem; line-height: 1.6; border-radius: 10px;">{{ current_question.user_answer or '' }}</textarea>
+                    </div>
+                {% endif %}
+
+                <!-- If already evaluated, display feedback card right below -->
+                {% if current_question.user_answer and current_question.feedback_json %}
+                    {% set fb = current_question.get_feedback() %}
+                    <div class="card mb-4 border-0 shadow-xs {% if current_question.is_correct or current_question.score >= 6.0 %}bg-success bg-opacity-10 border border-success border-opacity-25{% else %}bg-danger bg-opacity-10 border border-danger border-opacity-25{% endif %} rounded-3 p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0 {% if current_question.is_correct or current_question.score >= 6.0 %}text-success{% else %}text-danger{% endif %}">
+                                <i class="bi {% if current_question.is_correct or current_question.score >= 6.0 %}bi-check-circle-fill{% else %}bi-x-circle-fill{% endif %} me-1"></i>
+                                Evaluation: {{ current_question.score }}/10
+                            </h6>
+                            <small class="text-muted">Verified Solution &amp; Insights</small>
+                        </div>
+
+                        <div class="small text-dark mb-2" style="white-space: pre-wrap;">{{ fb.better_answer or current_question.explanation }}</div>
+
+                        {% if fb.strengths %}
+                            <div class="small text-success mt-2">
+                                <strong>Strengths:</strong> {{ fb.strengths|join(', ') }}
+                            </div>
+                        {% endif %}
+                        {% if fb.weaknesses %}
+                            <div class="small text-danger mt-1">
+                                <strong>Areas to Improve:</strong> {{ fb.weaknesses|join(', ') }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <!-- Bottom Navigation & Submission Buttons -->
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 pt-3 border-top">
+                    <!-- Previous Button -->
+                    {% if current_index > 0 %}
+                        <button type="submit" name="action" value="save" onclick="changeQuestionIndex({{ current_index - 1 }})" class="btn btn-outline-secondary px-4 fw-bold">
+                            &larr; Previous Question
+                        </button>
+                    {% else %}
+                        <button type="button" class="btn btn-outline-secondary px-4" disabled>
+                            &larr; Previous
+                        </button>
+                    {% endif %}
+
+                    <div class="d-flex align-items-center gap-2">
+                        <!-- Submit & Save Current Answer -->
+                        <button type="submit" name="action" value="save" class="btn btn-outline-primary fw-bold px-4">
+                            <i class="bi bi-check2 me-1"></i> Save Answer
+                        </button>
+
+                        <!-- Save & Next or Finish Button -->
+                        {% if current_index + 1 < total_questions %}
+                            <button type="submit" name="action" value="save_and_next" id="nextQuestionBtn" class="btn btn-warning px-4 fw-bold shadow-sm">
+                                <span id="nextSpinner" class="spinner-border spinner-border-sm d-none me-1" role="status" aria-hidden="true"></span>
+                                <span id="nextText">Save &amp; Next &rarr;</span>
+                            </button>
+                        {% else %}
+                            <button type="submit" name="action" value="finish" class="btn btn-success px-4 fw-bold shadow-sm">
+                                <i class="bi bi-award-fill me-1"></i> Finish Practice &amp; View Summary &rarr;
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function selectPracticeOption(letter, cardElement) {
+    document.querySelectorAll('.option-card').forEach(function(el) {
+        el.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10', 'active-option');
+        el.style.backgroundColor = '';
+        var lbl = el.querySelector('label');
+        if (lbl) lbl.classList.remove('text-primary');
+    });
+
+    cardElement.classList.add('border-primary', 'bg-primary', 'bg-opacity-10', 'active-option');
+    var label = cardElement.querySelector('label');
+    if (label) label.classList.add('text-primary');
+
+    var radio = cardElement.querySelector('input[type="radio"]');
+    if (radio) radio.checked = true;
+
+    var hiddenInput = document.getElementById('selectedAnswerInput');
+    if (hiddenInput) hiddenInput.value = letter;
+}
+
+function changeQuestionIndex(targetIdx) {
+    // Navigate backwards
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/practice/navigate/{{ practice_session.id }}';
+    var input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = 'target_q';
+    input.value = targetIdx;
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.getElementById('practiceQuestionForm');
+    var btn = document.getElementById('nextQuestionBtn');
+    var spinner = document.getElementById('nextSpinner');
+    var text = document.getElementById('nextText');
+
+    if (form && btn) {
+        form.addEventListener('submit', function() {
+            var hiddenInput = document.getElementById('selectedAnswerInput');
+            var radioChecked = document.querySelector('input[name="answer_radio"]:checked');
+            if (hiddenInput && !hiddenInput.value && radioChecked) {
+                hiddenInput.value = radioChecked.value;
+            }
+            if (spinner) spinner.classList.remove('d-none');
+        });
+    }
+});
+</script>
+{% endblock %}

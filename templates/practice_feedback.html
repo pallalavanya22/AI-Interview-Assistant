@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Practice Evaluation: {{ practice_session.skill }} | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-warning text-dark fw-bold px-3 py-1">
+                            <i class="bi bi-bullseye me-1"></i> Practice Evaluation
+                        </span>
+                        <h6 class="mb-0 fw-bold text-dark">{{ practice_session.skill }}</h6>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="/practice/setup" class="btn btn-sm btn-outline-warning text-dark border-warning fw-semibold">
+                            <i class="bi bi-arrow-repeat me-1"></i> Drill Another Topic
+                        </a>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <!-- Question & Candidate Answer -->
+                    <div class="mb-4">
+                        <small class="text-uppercase fw-bold text-muted d-block mb-1">Target Question:</small>
+                        <div class="interview-question-box mb-3" style="border-left-color: var(--color-warning);">
+                            <h5 class="mb-0 text-dark fw-bold">{{ practice_session.question_text }}</h5>
+                        </div>
+
+                        <small class="text-uppercase fw-bold text-muted d-block mb-1">Your Submitted Response:</small>
+                        <div class="p-3 bg-light rounded-3 border text-secondary small" style="white-space: pre-wrap; line-height: 1.6;">{{ practice_session.user_answer }}</div>
+                    </div>
+
+                    <!-- Metrics Breakdown -->
+                    <div class="row g-3 text-center mb-4">
+                        <div class="col-md-4">
+                            <div class="p-4 rounded-3 bg-white border shadow-xs h-100 d-flex flex-column justify-content-center">
+                                <small class="text-muted fw-bold text-uppercase d-block mb-1">Practice Score</small>
+                                <h1 class="display-4 fw-bold {% if feedback.overall_score >= 8 %}text-success{% elif feedback.overall_score >= 5 %}text-warning{% else %}text-danger{% endif %} mb-0">
+                                    {{ feedback.overall_score }}<span class="fs-5 text-muted">/10</span>
+                                </h1>
+                            </div>
+                        </div>
+
+                        <div class="col-md-8">
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <div class="p-3 rounded-3 bg-light border">
+                                        <small class="text-muted d-block fw-semibold mb-1">Correctness</small>
+                                        <h4 class="mb-0 fw-bold text-dark">{{ feedback.correctness }}/10</h4>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-3 rounded-3 bg-light border">
+                                        <small class="text-muted d-block fw-semibold mb-1">Relevance</small>
+                                        <h4 class="mb-0 fw-bold text-primary">{{ feedback.relevance }}/10</h4>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-3 rounded-3 bg-light border">
+                                        <small class="text-muted d-block fw-semibold mb-1">Clarity</small>
+                                        <h4 class="mb-0 fw-bold text-info">{{ feedback.clarity }}/10</h4>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="p-3 rounded-3 bg-light border">
+                                        <small class="text-muted d-block fw-semibold mb-1">Technical Depth</small>
+                                        <h4 class="mb-0 fw-bold text-secondary">{{ feedback.technical_depth }}/10</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Strengths vs Areas to Improve -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-0 bg-success bg-opacity-10 border border-success border-opacity-25 shadow-xs">
+                                <div class="card-header bg-transparent border-bottom border-success border-opacity-25 py-2">
+                                    <h6 class="mb-0 fw-bold text-success">
+                                        <i class="bi bi-check-circle-fill me-2"></i>Observed Strengths
+                                    </h6>
+                                </div>
+                                <div class="card-body p-3">
+                                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small">
+                                        {% for s in feedback.strengths %}
+                                            <li class="d-flex align-items-start gap-2">
+                                                <i class="bi bi-check2 text-success fw-bold"></i>
+                                                <span class="text-dark">{{ s }}</span>
+                                            </li>
+                                        {% else %}
+                                            <li class="text-muted">No specific strengths recorded.</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card h-100 border-0 bg-danger bg-opacity-10 border border-danger border-opacity-25 shadow-xs">
+                                <div class="card-header bg-transparent border-bottom border-danger border-opacity-25 py-2">
+                                    <h6 class="mb-0 fw-bold text-danger">
+                                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Target Areas to Refine
+                                    </h6>
+                                </div>
+                                <div class="card-body p-3">
+                                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small">
+                                        {% for w in feedback.weaknesses %}
+                                            <li class="d-flex align-items-start gap-2">
+                                                <i class="bi bi-x text-danger fw-bold fs-5"></i>
+                                                <span class="text-dark">{{ w }}</span>
+                                            </li>
+                                        {% else %}
+                                            <li class="text-muted">No major weak points found in this drill!</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Better Answer / Model Approach -->
+                    {% if feedback.better_answer %}
+                        <div class="card border-primary mb-4 shadow-xs">
+                            <div class="card-header bg-primary bg-opacity-10 text-primary fw-bold py-2">
+                                <i class="bi bi-lightbulb-fill me-2"></i>High-Scoring Model Response Example
+                            </div>
+                            <div class="card-body bg-light p-3">
+                                <p class="mb-0 small text-dark lh-base" style="white-space: pre-wrap;">{{ feedback.better_answer }}</p>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Actions -->
+                    <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                        <a href="/dashboard" class="btn btn-outline-secondary">
+                            <i class="bi bi-grid-1x2-fill me-1"></i> Dashboard
+                        </a>
+                        <a href="/practice/setup" class="btn btn-warning fw-bold px-4 shadow-sm">
+                            <i class="bi bi-arrow-repeat me-1"></i> Practice Next Topic
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

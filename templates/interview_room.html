@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Mock Interview Round | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Header Progress Bar & Meta -->
+            <div class="card shadow-sm border-0 mb-4 p-3 bg-white">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-primary px-3 py-2 fs-6">
+                            Question {{ interview.current_question_index + 1 }} of {{ interview.total_questions }}
+                        </span>
+                        <span class="badge bg-secondary">{{ interview.interview_type }}</span>
+                        <span class="badge bg-secondary">{{ interview.difficulty }} Level</span>
+                    </div>
+                    <div class="text-muted small">
+                        Target Role: <strong class="text-dark">{{ interview.job_description.company_name }} &bull; {{ interview.job_description.job_role }}</strong>
+                    </div>
+                </div>
+
+                {% set progress_pct = (((interview.current_question_index) / interview.total_questions) * 100)|round(0)|int %}
+                <div class="progress" style="height: 10px;">
+                    <div class="progress-bar bg-primary progress-bar-striped progress-bar-animated" role="progressbar" style="width: {{ progress_pct }}%;"></div>
+                </div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-patch-question-fill text-primary me-2"></i>Question Prompt
+                    </h5>
+                    <span class="badge bg-light text-muted border">
+                        <i class="bi bi-clock me-1"></i> Live Assessment
+                    </span>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <!-- Question Text Box -->
+                    <div class="interview-question-box mb-4">
+                        <h4 class="mb-0 text-dark lh-base fw-bold">
+                            {{ question.question_text }}
+                        </h4>
+                    </div>
+
+                    <form method="POST" action="/interview/answer/{{ question.id }}" id="answerForm">
+                        {% set q_type = question.get_question_type() %}
+                        {% set options = question.get_options() %}
+
+                        {% if q_type == 'mcq' and options %}
+                            <!-- Multiple Choice Interface -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold mb-3 text-dark">
+                                    <i class="bi bi-check2-square text-primary me-1"></i> Select the correct option:
+                                </label>
+                                <div class="row g-3">
+                                    {% for opt in options %}
+                                        {% set opt_letter = opt[:1] %}
+                                        <div class="col-12 col-md-6">
+                                            <div class="option-card h-100 d-flex align-items-center" onclick="selectMCQ('{{ opt_letter }}', this)">
+                                                <div class="option-badge">{{ opt_letter }}</div>
+                                                <input class="form-check-input d-none" type="radio" name="answer_radio" id="opt_{{ loop.index }}" value="{{ opt_letter }}">
+                                                <label class="form-check-label w-100 fw-semibold text-dark mb-0" for="opt_{{ loop.index }}" style="cursor: pointer;">
+                                                    {{ opt }}
+                                                </label>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                <input type="hidden" name="answer" id="selectedAnswerInput" value="">
+                            </div>
+                        {% elif q_type == 'code' %}
+                            <!-- Coding Interface -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label fw-bold mb-0 text-dark">
+                                        <i class="bi bi-code-square text-primary me-1"></i> Your Solution / Code:
+                                    </label>
+                                    <span class="badge bg-secondary font-monospace">Monospaced Code Editor</span>
+                                </div>
+                                <textarea name="answer" class="form-control font-monospace" rows="12" required
+                                    placeholder="// Write your approach, algorithm, and implementation here...&#10;// Mention Time Complexity: O(...) and Space Complexity: O(...)"
+                                    style="background-color: #0F172A; color: #E2E8F0; font-size: 0.95rem; line-height: 1.6; border-radius: 12px;"></textarea>
+                                <div class="form-text">Include edge-case validation and clean function logic.</div>
+                            </div>
+                        {% else %}
+                            <!-- Standard Open-Ended Interface -->
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label fw-bold mb-0 text-dark">
+                                        <i class="bi bi-chat-left-text-fill text-primary me-1"></i> Your Answer:
+                                    </label>
+                                    <span class="text-muted small">Comprehensive evaluation enabled</span>
+                                </div>
+                                <textarea name="answer" class="form-control" rows="8" required
+                                    placeholder="Type your structured answer here...&#10;{% if interview.interview_type == 'HR' %}Tip: Use the STAR method (Situation, Task, Action, Result) for behavioral questions.{% else %}Tip: Define core concepts, mechanism of operation, trade-offs, and practical industry application.{% endif %}"
+                                    style="font-size: 1rem; line-height: 1.6; border-radius: 12px;"></textarea>
+                                <div class="form-text">
+                                    {% if interview.interview_type == 'HR' %}
+                                        Be specific, professional, and highlight real instances from your academic or project experiences.
+                                    {% else %}
+                                        Include technical terminology, architectural considerations, and concrete examples.
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 pt-3 border-top">
+                            <span class="text-muted small">
+                                <i class="bi bi-shield-check text-success me-1"></i> Evaluated in real-time by AI on Correctness, Relevance, and Technical Depth.
+                            </span>
+                            <button type="submit" id="submitAnswerBtn" class="btn btn-primary btn-lg px-4 fw-bold shadow-sm">
+                                <span id="submitSpinner" class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true"></span>
+                                <span id="submitText">Submit Answer &amp; Continue &rarr;</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function selectMCQ(letter, element) {
+    document.querySelectorAll('.option-card').forEach(function(el) {
+        el.classList.remove('selected', 'active');
+        var r = el.querySelector('input[type="radio"]');
+        if (r) r.checked = false;
+    });
+    element.classList.add('selected', 'active');
+    var radio = element.querySelector('input[type="radio"]');
+    if (radio) radio.checked = true;
+    var hidden = document.getElementById('selectedAnswerInput');
+    if (hidden) hidden.value = letter;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.getElementById('answerForm');
+    var btn = document.getElementById('submitAnswerBtn');
+    var spinner = document.getElementById('submitSpinner');
+    var text = document.getElementById('submitText');
+
+    if (form && btn) {
+        form.addEventListener('submit', function(e) {
+            var hidden = document.getElementById('selectedAnswerInput');
+            var checked = document.querySelector('input[name="answer_radio"]:checked');
+            if (hidden && !hidden.value && checked) {
+                hidden.value = checked.value;
+            }
+
+            btn.disabled = true;
+            if (spinner) spinner.classList.remove('d-none');
+            if (text) text.innerHTML = ' Evaluating Your Answer...';
+        });
+    }
+});
+</script>
+{% endblock %}

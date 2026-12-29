@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Progress Analytics &amp; Growth Tracking | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-primary bg-opacity-10 text-primary small fw-semibold mb-2">
+                <i class="bi bi-graph-up-arrow"></i>
+                <span>Longitudinal Growth Analytics</span>
+            </div>
+            <h2 class="fw-bold mb-1">Performance &amp; Skill Progression</h2>
+            <p class="text-muted small mb-0">Visualize your scoring trends, skill-by-skill trajectory, and readiness growth across all completed mock sessions.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/history" class="btn btn-outline-secondary">
+                <i class="bi bi-clock-history me-1"></i> Interview History
+            </a>
+            <a href="/interview/setup" class="btn btn-primary">
+                <i class="bi bi-play-circle-fill me-1"></i> Start New Interview
+            </a>
+        </div>
+    </div>
+
+    {% if total_interviews > 0 %}
+        <!-- Trend Metrics Summary Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-label">Evaluated Rounds</div>
+                            <div class="stat-value text-dark">{{ total_interviews }}</div>
+                        </div>
+                        <div class="stat-icon-wrapper stat-icon-indigo">
+                            <i class="bi bi-mortarboard-fill"></i>
+                        </div>
+                    </div>
+                    <p class="stat-hint"><i class="bi bi-check-circle-fill text-success me-1"></i> Longitudinal data points plotted</p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-label">Metric Basis</div>
+                            <div class="stat-value text-primary">10-Point</div>
+                        </div>
+                        <div class="stat-icon-wrapper stat-icon-cyan">
+                            <i class="bi bi-speedometer"></i>
+                        </div>
+                    </div>
+                    <p class="stat-hint">Standardized multi-criteria scale</p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-label">Tracking Engine</div>
+                            <div class="stat-value text-success">Pandas</div>
+                        </div>
+                        <div class="stat-icon-wrapper stat-icon-success">
+                            <i class="bi bi-cpu-fill"></i>
+                        </div>
+                    </div>
+                    <p class="stat-hint">Aggregated from genuine session logs</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overall Score Trend Chart -->
+        <div class="card shadow-sm border-0 mb-4 bg-white">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-activity text-primary me-2"></i>Overall Score Trend Across Attempts
+                    </h5>
+                    <small class="text-muted">Chronological progression of your composite interview scores (/10)</small>
+                </div>
+                <span class="badge bg-primary">Linear Trajectory</span>
+            </div>
+            <div class="card-body p-4">
+                <div style="position: relative; height: 280px; width: 100%;">
+                    <canvas id="overallChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Skill-Wise Growth Chart -->
+        <div class="card shadow-sm border-0 mb-4 bg-white">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-diagram-3-fill text-primary me-2"></i>Skill-wise Competency Growth
+                    </h5>
+                    <small class="text-muted">Evolution of individual skill performance across all sessions</small>
+                </div>
+                <span class="badge bg-secondary">Multi-Skill Comparison</span>
+            </div>
+            <div class="card-body p-4">
+                <div style="position: relative; height: 320px; width: 100%;">
+                    <canvas id="skillChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart.js Library -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const labels = {{ labels | safe }};
+                const overallScores = {{ overall_scores | safe }};
+                const skillHistory = {{ skill_history | safe }};
+
+                // Styling defaults
+                Chart.defaults.font.family = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif";
+                Chart.defaults.color = '#64748B';
+
+                // 1. Overall Score Chart
+                const ctxOverall = document.getElementById('overallChart');
+                if (ctxOverall) {
+                    const ctx = ctxOverall.getContext('2d');
+
+                    // Gradient Fill
+                    const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+                    gradient.addColorStop(0, 'rgba(79, 70, 229, 0.35)');
+                    gradient.addColorStop(1, 'rgba(79, 70, 229, 0.02)');
+
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Overall Score (/10)',
+                                data: overallScores,
+                                borderColor: '#4F46E5',
+                                borderWidth: 3,
+                                pointBackgroundColor: '#4F46E5',
+                                pointBorderColor: '#FFFFFF',
+                                pointBorderWidth: 2,
+                                pointRadius: 5,
+                                pointHoverRadius: 7,
+                                backgroundColor: gradient,
+                                tension: 0.3,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: true, position: 'top' },
+                                tooltip: {
+                                    backgroundColor: '#0F172A',
+                                    padding: 12,
+                                    cornerRadius: 8,
+                                    titleFont: { weight: 'bold' }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    min: 0,
+                                    max: 10,
+                                    ticks: { stepSize: 2 },
+                                    grid: { color: '#F1F5F9' }
+                                },
+                                x: {
+                                    grid: { display: false }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // 2. Skill-wise Growth Chart
+                const ctxSkill = document.getElementById('skillChart');
+                if (ctxSkill) {
+                    const palette = [
+                        '#4F46E5', '#06B6D4', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6', '#3B82F6', '#14B8A6'
+                    ];
+                    const datasets = [];
+                    let idx = 0;
+
+                    for (const [skill, scores] of Object.entries(skillHistory)) {
+                        const color = palette[idx % palette.length];
+                        datasets.push({
+                            label: skill,
+                            data: scores,
+                            borderColor: color,
+                            backgroundColor: color,
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            tension: 0.25,
+                            spanGaps: true
+                        });
+                        idx++;
+                    }
+
+                    new Chart(ctxSkill.getContext('2d'), {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: datasets
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: true,
+                                    position: 'top',
+                                    labels: { boxWidth: 14, usePointStyle: true }
+                                },
+                                tooltip: {
+                                    backgroundColor: '#0F172A',
+                                    padding: 12,
+                                    cornerRadius: 8
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    min: 0,
+                                    max: 10,
+                                    ticks: { stepSize: 2 },
+                                    grid: { color: '#F1F5F9' }
+                                },
+                                x: {
+                                    grid: { display: false }
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+        </script>
+    {% else %}
+        <div class="card shadow-sm border-0 p-5 text-center">
+            <div class="stat-icon-wrapper stat-icon-indigo mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                <i class="bi bi-graph-up"></i>
+            </div>
+            <h4 class="fw-bold text-dark mb-1">No Progress Data Available</h4>
+            <p class="text-muted mb-4" style="max-width: 480px; margin: 0 auto;">
+                Complete at least one adaptive mock interview to activate and visualize your longitudinal performance trends.
+            </p>
+            <div>
+                <a href="/interview/setup" class="btn btn-primary px-4 py-2">
+                    <i class="bi bi-play-circle-fill me-1"></i> Start Your First Mock Interview
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

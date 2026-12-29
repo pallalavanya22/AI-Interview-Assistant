@@ -1,0 +1,449 @@
+{% extends "base.html" %}
+
+{% block title %}Candidate Profile | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-primary bg-opacity-10 text-primary small fw-semibold mb-2">
+                <i class="bi bi-person-badge-fill"></i>
+                <span>Candidate Profile Configuration</span>
+            </div>
+            <h2 class="fw-bold mb-1">Academic &amp; Professional Profile</h2>
+            <p class="text-muted small mb-0">Configure your complete educational background, target career roles, and core skills to calibrate your AI mock interviews.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/dashboard" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+
+            <!-- MAIN CARD: CAREER ASPIRATIONS & TECHNICAL SKILLS -->
+            <div class="card shadow-sm border-0 mb-4 bg-white">
+                <div class="card-header bg-white py-3 border-bottom d-flex align-items-center gap-2">
+                    <span class="badge bg-secondary rounded-circle p-2" style="width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;">
+                        <i class="bi bi-briefcase-fill text-white" style="font-size: 0.85rem;"></i>
+                    </span>
+                    <div>
+                        <h5 class="mb-0 fw-bold text-dark">Career Aspirations &amp; Technical Skills</h5>
+                        <small class="text-muted">Target job roles, company preferences, and core skill sets</small>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <form method="POST" action="/profile" data-loading-text="Saving Profile Changes...">
+
+                        <!-- ========================================================= -->
+                        <!-- 1. PRIMARY QUALIFICATION SUMMARY (UNDERGRADUATE / B.TECH)   -->
+                        <!-- ========================================================= -->
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <i class="bi bi-bookmark-fill text-primary"></i>
+                            <h6 class="fw-bold text-dark text-uppercase small mb-0" style="letter-spacing: 0.5px;">
+                                PRIMARY QUALIFICATION SUMMARY
+                            </h6>
+                        </div>
+
+                        <!-- Preserved Core Fields: College & Degree -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">College or University</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-buildings"></i></span>
+                                    <input type="text" name="college" class="form-control" placeholder="e.g. Stanford University, IIT, NIT" value="{{ profile.college if profile and profile.college else (edu_by_type.ug.institution_name if edu_by_type.ug else '') }}">
+                                </div>
+                                <div class="form-text small text-muted">Primary institution for mock interview alignment.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">Degree &amp; Major</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-lightbulb"></i></span>
+                                    <input type="text" name="degree" class="form-control" placeholder="e.g. B TECH Computer Science" value="{{ profile.degree if profile and profile.degree else (edu_by_type.ug.stream_specialization if edu_by_type.ug else '') }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Preserved Core Fields: Graduation Year & Experience Level -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">Graduation Year</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-calendar-event"></i></span>
+                                    <input type="number" name="graduation_year" class="form-control" placeholder="e.g. 2027" value="{{ profile.graduation_year if profile and profile.graduation_year else (edu_by_type.ug.passing_year if edu_by_type.ug else '') }}">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">Experience Level</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-bar-chart-steps"></i></span>
+                                    <select name="experience_level" class="form-select">
+                                        <option value="">Select Level...</option>
+                                        <option value="Student" {% if profile and profile.experience_level == 'Student' %}selected{% endif %}>Student (Pre-Final / Final Year)</option>
+                                        <option value="Fresher" {% if profile and profile.experience_level == 'Fresher' %}selected{% endif %}>Fresher (0 - 1 yr)</option>
+                                        <option value="Experienced" {% if profile and profile.experience_level == 'Experienced' %}selected{% endif %}>Experienced Professional (1+ yrs)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Extended Undergraduate Details: Start Year, Status, Percentage & CGPA -->
+                        <div class="p-3 rounded-3 bg-light bg-opacity-75 border mb-4">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold text-secondary">Start Year</label>
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text bg-white"><i class="bi bi-calendar"></i></span>
+                                        <input type="number" name="ug_start_year" class="form-control" placeholder="e.g. 2023" value="{{ edu_by_type.ug.start_year if edu_by_type.ug and edu_by_type.ug.start_year else '' }}">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold text-secondary">Current Status</label>
+                                    <select name="ug_current_status" class="form-select form-select-sm">
+                                        <option value="Pursuing" {% if not edu_by_type.ug or edu_by_type.ug.current_status == 'Pursuing' %}selected{% endif %}>Pursuing (In-Progress)</option>
+                                        <option value="Completed" {% if edu_by_type.ug and edu_by_type.ug.current_status == 'Completed' %}selected{% endif %}>Completed</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold text-primary">Percentage (%)</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.01" class="form-control form-control-sm fw-bold text-primary" id="ug_percentage" name="ug_percentage" placeholder="e.g. 85.00" min="0" max="100" value="{{ '%.2f'|format(edu_by_type.ug.percentage) if edu_by_type.ug and edu_by_type.ug.percentage is not none else '' }}">
+                                        <span class="input-group-text bg-white fw-bold">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold text-secondary">CGPA (Scale of 10)</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.01" class="form-control form-control-sm" id="ug_cgpa" name="ug_cgpa" placeholder="e.g. 8.75" min="0" max="10" value="{{ edu_by_type.ug.cgpa if edu_by_type.ug and edu_by_type.ug.cgpa is not none else '' }}">
+                                        <span class="input-group-text bg-white">/ 10</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+
+                        <!-- ========================================================= -->
+                        <!-- 2. 10th / SSC EDUCATION DETAILS (SECONDARY SCHOOL)        -->
+                        <!-- ========================================================= -->
+                        <div class="d-flex align-items-center justify-content-between mb-3 mt-4 pt-3 border-top">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-bookmark-fill text-primary"></i>
+                                <h6 class="fw-bold text-dark text-uppercase small mb-0" style="letter-spacing: 0.5px;">
+                                    10th / SSC DETAILS
+                                </h6>
+                            </div>
+                            <span class="badge bg-light text-secondary border small fw-normal">Secondary Education</span>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">School Name</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-buildings"></i></span>
+                                    <input type="text" name="ssc_school" class="form-control" placeholder="e.g. ZPP High School, St. Xavier's, Kendriya Vidyalaya" value="{{ edu_by_type.ssc.institution_name if edu_by_type.ssc else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">Board</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-shield-check"></i></span>
+                                    <input type="text" name="ssc_board" class="form-control" placeholder="e.g. State Board (SSC), CBSE, ICSE" value="{{ edu_by_type.ssc.board_university if edu_by_type.ssc else '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">Start Year</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-calendar-event"></i></span>
+                                    <input type="number" name="ssc_start_year" class="form-control" placeholder="e.g. 2018" value="{{ edu_by_type.ssc.start_year if edu_by_type.ssc and edu_by_type.ssc.start_year else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">Passing Year</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-calendar-check"></i></span>
+                                    <input type="number" name="ssc_passing_year" class="form-control" placeholder="e.g. 2019" value="{{ edu_by_type.ssc.passing_year if edu_by_type.ssc and edu_by_type.ssc.passing_year else '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-3 bg-light bg-opacity-75 border mb-4">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-secondary">Marks Obtained</label>
+                                    <input type="number" step="0.01" class="form-control form-control-sm" id="ssc_marks_obtained" name="ssc_marks_obtained" placeholder="e.g. 540" value="{{ edu_by_type.ssc.marks_obtained if edu_by_type.ssc and edu_by_type.ssc.marks_obtained is not none else '' }}" oninput="calcPct('ssc')">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-secondary">Maximum Marks</label>
+                                    <input type="number" step="0.01" class="form-control form-control-sm" id="ssc_max_marks" name="ssc_max_marks" placeholder="e.g. 600" value="{{ edu_by_type.ssc.max_marks if edu_by_type.ssc and edu_by_type.ssc.max_marks is not none else '' }}" oninput="calcPct('ssc')">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-primary">Automatically Calculated Percentage (%)</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.01" class="form-control form-control-sm fw-bold text-primary" id="ssc_percentage" name="ssc_percentage" placeholder="Auto e.g. 90.00" value="{{ '%.2f'|format(edu_by_type.ssc.percentage) if edu_by_type.ssc and edu_by_type.ssc.percentage is not none else '' }}">
+                                        <span class="input-group-text bg-white fw-bold">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="ssc_feedback" class="mt-2 text-muted" style="font-size: 0.75rem;">
+                                Formula: <code>(Marks Obtained / Maximum Marks) &times; 100</code>
+                            </div>
+                        </div>
+
+
+                        <!-- ========================================================= -->
+                        <!-- 3. INTERMEDIATE / 12th DETAILS (HIGHER SECONDARY)        -->
+                        <!-- ========================================================= -->
+                        <div class="d-flex align-items-center justify-content-between mb-2 mt-4 pt-3 border-top">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-bookmark-fill text-primary"></i>
+                                <h6 class="fw-bold text-dark text-uppercase small mb-0" style="letter-spacing: 0.5px;">
+                                    INTERMEDIATE / 12th DETAILS
+                                </h6>
+                            </div>
+                            <span class="badge bg-light text-secondary border small fw-normal">Higher Secondary</span>
+                        </div>
+                        <div class="text-muted small mb-3">Provide either Intermediate or Diploma below according to your educational stream.</div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">College Name</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-buildings"></i></span>
+                                    <input type="text" name="inter_college" class="form-control" placeholder="e.g. Narayana Junior College, Sri Chaitanya, DPS" value="{{ edu_by_type.inter.institution_name if edu_by_type.inter else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">Board</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-shield-check"></i></span>
+                                    <input type="text" name="inter_board" class="form-control" placeholder="e.g. State Intermediate Board (BIE), CBSE, ISC" value="{{ edu_by_type.inter.board_university if edu_by_type.inter else '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-dark small">Stream</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-book"></i></span>
+                                    <input type="text" name="inter_stream" class="form-control" placeholder="e.g. MPC / BiPC / MEC / CEC / Other" value="{{ edu_by_type.inter.stream_specialization if edu_by_type.inter else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-dark small">Start Year</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-calendar-event"></i></span>
+                                    <input type="number" name="inter_start_year" class="form-control" placeholder="e.g. 2019" value="{{ edu_by_type.inter.start_year if edu_by_type.inter and edu_by_type.inter.start_year else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-dark small">Passing Year</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-calendar-check"></i></span>
+                                    <input type="number" name="inter_passing_year" class="form-control" placeholder="e.g. 2021" value="{{ edu_by_type.inter.passing_year if edu_by_type.inter and edu_by_type.inter.passing_year else '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-3 bg-light bg-opacity-75 border mb-4">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-secondary">Marks Obtained</label>
+                                    <input type="number" step="0.01" class="form-control form-control-sm" id="inter_marks_obtained" name="inter_marks_obtained" placeholder="e.g. 950" value="{{ edu_by_type.inter.marks_obtained if edu_by_type.inter and edu_by_type.inter.marks_obtained is not none else '' }}" oninput="calcPct('inter')">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-secondary">Maximum Marks</label>
+                                    <input type="number" step="0.01" class="form-control form-control-sm" id="inter_max_marks" name="inter_max_marks" placeholder="e.g. 1000" value="{{ edu_by_type.inter.max_marks if edu_by_type.inter and edu_by_type.inter.max_marks is not none else '' }}" oninput="calcPct('inter')">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-primary">Automatically Calculated Percentage (%)</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.01" class="form-control form-control-sm fw-bold text-primary" id="inter_percentage" name="inter_percentage" placeholder="Auto e.g. 95.00" value="{{ '%.2f'|format(edu_by_type.inter.percentage) if edu_by_type.inter and edu_by_type.inter.percentage is not none else '' }}">
+                                        <span class="input-group-text bg-white fw-bold">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="inter_feedback" class="mt-2 text-muted" style="font-size: 0.75rem;">
+                                Formula: <code>(Marks Obtained / Maximum Marks) &times; 100</code>
+                            </div>
+                        </div>
+
+
+                        <!-- ========================================================= -->
+                        <!-- 4. DIPLOMA DETAILS (OPTIONAL)                            -->
+                        <!-- ========================================================= -->
+                        <div class="d-flex align-items-center justify-content-between mb-2 mt-4 pt-3 border-top">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-bookmark-fill text-primary"></i>
+                                <h6 class="fw-bold text-dark text-uppercase small mb-0" style="letter-spacing: 0.5px;">
+                                    DIPLOMA DETAILS
+                                </h6>
+                            </div>
+                            <span class="badge bg-light text-muted border small fw-normal">Optional (Polytechnic / Lateral Entry)</span>
+                        </div>
+                        <div class="text-muted small mb-3">Fill this section if you pursued a polytechnic diploma before entering B.Tech.</div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">College Name</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-buildings"></i></span>
+                                    <input type="text" name="diploma_college" class="form-control" placeholder="e.g. Government Polytechnic College" value="{{ edu_by_type.diploma.institution_name if edu_by_type.diploma else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold text-dark small">University / Board</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-shield-check"></i></span>
+                                    <input type="text" name="diploma_board" class="form-control" placeholder="e.g. State Board of Technical Education (SBTET)" value="{{ edu_by_type.diploma.board_university if edu_by_type.diploma else '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-dark small">Specialization</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-award"></i></span>
+                                    <input type="text" name="diploma_specialization" class="form-control" placeholder="e.g. Mechanical, Computer Engineering, Electrical" value="{{ edu_by_type.diploma.stream_specialization if edu_by_type.diploma else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-dark small">Start Year</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-calendar-event"></i></span>
+                                    <input type="number" name="diploma_start_year" class="form-control" placeholder="e.g. 2018" value="{{ edu_by_type.diploma.start_year if edu_by_type.diploma and edu_by_type.diploma.start_year else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-dark small">Passing Year</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-calendar-check"></i></span>
+                                    <input type="number" name="diploma_passing_year" class="form-control" placeholder="e.g. 2021" value="{{ edu_by_type.diploma.passing_year if edu_by_type.diploma and edu_by_type.diploma.passing_year else '' }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-3 bg-light bg-opacity-75 border mb-4">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-secondary">Marks Obtained</label>
+                                    <input type="number" step="0.01" class="form-control form-control-sm" id="diploma_marks_obtained" name="diploma_marks_obtained" placeholder="e.g. 850" value="{{ edu_by_type.diploma.marks_obtained if edu_by_type.diploma and edu_by_type.diploma.marks_obtained is not none else '' }}" oninput="calcPct('diploma')">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-secondary">Maximum Marks</label>
+                                    <input type="number" step="0.01" class="form-control form-control-sm" id="diploma_max_marks" name="diploma_max_marks" placeholder="e.g. 1000" value="{{ edu_by_type.diploma.max_marks if edu_by_type.diploma and edu_by_type.diploma.max_marks is not none else '' }}" oninput="calcPct('diploma')">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold text-primary">Percentage (%)</label>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.01" class="form-control form-control-sm fw-bold text-primary" id="diploma_percentage" name="diploma_percentage" placeholder="Auto e.g. 85.00" value="{{ '%.2f'|format(edu_by_type.diploma.percentage) if edu_by_type.diploma and edu_by_type.diploma.percentage is not none else '' }}">
+                                        <span class="input-group-text bg-white fw-bold">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="diploma_feedback" class="mt-2 text-muted" style="font-size: 0.75rem;">
+                                Formula: <code>(Marks Obtained / Maximum Marks) &times; 100</code>
+                            </div>
+                        </div>
+
+
+                        <!-- ========================================================= -->
+                        <!-- 5. CAREER ASPIRATIONS & TARGET ROLE (PRESERVED INTACT)    -->
+                        <!-- ========================================================= -->
+                        <div class="d-flex align-items-center gap-2 mb-3 mt-4 pt-3 border-top">
+                            <i class="bi bi-bullseye text-primary"></i>
+                            <h6 class="fw-bold text-dark text-uppercase small mb-0" style="letter-spacing: 0.5px;">
+                                CAREER ASPIRATIONS &amp; TECHNICAL SKILLS
+                            </h6>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold text-dark small">Target Job Role</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-briefcase"></i></span>
+                                <input type="text" name="target_role" class="form-control" placeholder="e.g. Full Stack Developer, Data Analyst, SDE 1" value="{{ profile.target_role if profile and profile.target_role else '' }}">
+                            </div>
+                            <div class="form-text small text-muted">Used to calibrate your personalized mock interview questions.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold text-dark small">Core Technical Skills (Comma separated)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-code-square"></i></span>
+                                <input type="text" name="skills" class="form-control" placeholder="e.g. Python, SQL, React, Node.js, DSA, System Design" value="{{ profile.skills if profile and profile.skills else '' }}">
+                            </div>
+                            <div class="form-text small text-muted">Comma-separated list of programming languages, frameworks, and databases you know.</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold text-dark small">Target Companies (Comma separated)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-building"></i></span>
+                                <input type="text" name="target_companies" class="form-control" placeholder="e.g. Google, Amazon, Microsoft, TCS, Infosys" value="{{ profile.target_companies if profile and profile.target_companies else '' }}">
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a href="/dashboard" class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-lg px-4 shadow-sm fw-bold">
+                                <i class="bi bi-check-circle-fill me-1"></i> Save Profile Details
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+// Automatic Percentage Calculation with validation feedback
+function calcPct(prefix) {
+    var obtainedInput = document.getElementById(prefix + '_marks_obtained');
+    var maxInput = document.getElementById(prefix + '_max_marks');
+    var pctInput = document.getElementById(prefix + '_percentage');
+    var feedback = document.getElementById(prefix + '_feedback');
+
+    if (!obtainedInput || !maxInput || !pctInput) return;
+
+    var obtained = parseFloat(obtainedInput.value);
+    var max = parseFloat(maxInput.value);
+
+    if (!isNaN(obtained) && !isNaN(max) && max > 0) {
+        if (obtained > max) {
+            if (feedback) {
+                feedback.innerHTML = '<span class="text-danger fw-semibold"><i class="bi bi-x-circle me-1"></i>Marks obtained (' + obtained + ') cannot exceed maximum marks (' + max + ')</span>';
+            }
+            pctInput.classList.add('is-invalid');
+            return;
+        }
+        pctInput.classList.remove('is-invalid');
+        var pct = (obtained / max) * 100;
+        pctInput.value = pct.toFixed(2);
+        if (feedback) {
+            feedback.innerHTML = '<span class="text-success fw-semibold"><i class="bi bi-check-circle me-1"></i>Calculated: (' + obtained + ' / ' + max + ') &times; 100 = ' + pct.toFixed(2) + '%</span>';
+        }
+    } else {
+        pctInput.classList.remove('is-invalid');
+        if (feedback) {
+            feedback.innerHTML = '<span class="text-muted small">Formula: <code>(Marks Obtained / Maximum Marks) &times; 100</code></span>';
+        }
+    }
+}
+</script>
+{% endblock %}

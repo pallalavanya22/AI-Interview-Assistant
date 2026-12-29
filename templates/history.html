@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Interview History | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-primary bg-opacity-10 text-primary small fw-semibold mb-2">
+                <i class="bi bi-clock-history"></i>
+                <span>Historical Assessments</span>
+            </div>
+            <h2 class="fw-bold mb-1">Interview History &amp; Past Reports</h2>
+            <p class="text-muted small mb-0">Browse your completed mock interview sessions, review question-by-question feedback, and track your ongoing readiness.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/progress" class="btn btn-outline-primary">
+                <i class="bi bi-graph-up-arrow me-1"></i> View Growth Charts
+            </a>
+            <a href="/interview/setup" class="btn btn-primary">
+                <i class="bi bi-play-circle-fill me-1"></i> Start New Interview
+            </a>
+        </div>
+    </div>
+
+    <!-- History Card -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold text-dark">
+                <i class="bi bi-journal-text text-primary me-2"></i>Completed Sessions
+            </h5>
+            <span class="badge bg-primary">{{ interviews|length }} Sessions</span>
+        </div>
+        <div class="card-body p-0">
+            {% if interviews %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Date &amp; Time</th>
+                                <th>Target Company &amp; Role</th>
+                                <th>Category</th>
+                                <th>Difficulty</th>
+                                <th>Questions</th>
+                                <th>Performance Score</th>
+                                <th class="text-end pe-4">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for interview in interviews %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold text-dark">{{ interview.created_at.strftime('%b %d, %Y') }}</div>
+                                        <small class="text-muted">{{ interview.created_at.strftime('%I:%M %p') }}</small>
+                                    </td>
+                                    <td>
+                                        {% if interview.job_description %}
+                                            <div class="fw-bold text-dark">{{ interview.job_description.company_name }}</div>
+                                            <small class="text-muted">{{ interview.job_description.job_role }}</small>
+                                        {% else %}
+                                            <span class="text-muted">General Assessment</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ interview.interview_type }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge {% if interview.difficulty == 'Hard' %}bg-danger{% elif interview.difficulty == 'Medium' %}bg-primary{% else %}bg-secondary{% endif %}">
+                                            {{ interview.difficulty }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="fw-semibold">{{ interview.total_questions }}</span> <small class="text-muted">qs</small>
+                                    </td>
+                                    <td>
+                                        {% if interview.improvement_plan %}
+                                            {% set s = interview.improvement_plan.overall_score %}
+                                            <span class="badge {% if s >= 8 %}bg-success{% elif s >= 5 %}bg-warning text-dark{% else %}bg-danger{% endif %} px-3 py-1 fs-6">
+                                                {{ s }}/10
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted small">Pending Report</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        {% if interview.improvement_plan %}
+                                            <a href="/interview/report/{{ interview.id }}" class="btn btn-sm btn-outline-primary shadow-xs">
+                                                <i class="bi bi-file-earmark-text me-1"></i> View Report
+                                            </a>
+                                        {% else %}
+                                            <a href="/interview/report/{{ interview.id }}/generate" class="btn btn-sm btn-primary shadow-xs">
+                                                Generate Report
+                                            </a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-5 text-center text-muted">
+                    <div class="stat-icon-wrapper stat-icon-indigo mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">No Completed Interviews Yet</h5>
+                    <p class="text-muted small mb-3">Take your first mock interview round to see your performance history and reports here.</p>
+                    <a href="/interview/setup" class="btn btn-primary">
+                        <i class="bi bi-play-circle-fill me-1"></i> Start Your First Mock Interview
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

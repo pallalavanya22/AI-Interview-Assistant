@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Skill Gap Assessment Report | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header Banner -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-violet bg-opacity-10 text-primary small fw-semibold mb-2">
+                <i class="bi bi-patch-check-fill"></i>
+                <span>AI Competency Diagnostic Report</span>
+            </div>
+            <h2 class="fw-bold mb-1">
+                {{ analysis.job_description.company_name }} &bull; {{ analysis.job_description.job_role }}
+            </h2>
+            <div class="d-flex flex-wrap gap-2 text-muted small align-items-center">
+                <span><i class="bi bi-file-earmark-person me-1"></i>Benchmark Resume: <strong>{{ analysis.resume.filename }}</strong></span>
+                <span>&bull;</span>
+                <span><i class="bi bi-clock me-1"></i>Generated {{ analysis.created_at.strftime('%B %d, %Y at %I:%M %p') }}</span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/skill-gap" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back to Analyses
+            </a>
+            <a href="/interview/setup" class="btn btn-primary">
+                <i class="bi bi-mic-fill me-1"></i> Practice Weak Skills
+            </a>
+        </div>
+    </div>
+
+    <!-- Compute Real Match Metrics -->
+    {% set matching_list = analysis.get_matching_skills() %}
+    {% set missing_list = analysis.get_missing_skills() %}
+    {% set recs_list = analysis.get_priority_recommendations() %}
+    {% set total_identified = matching_list|length + missing_list|length %}
+    {% if total_identified > 0 %}
+        {% set match_percentage = ((matching_list|length / total_identified) * 100)|round(0)|int %}
+    {% else %}
+        {% set match_percentage = 0 %}
+    {% endif %}
+
+    <!-- Overview Score Summary Banner -->
+    <div class="card shadow-sm border-0 mb-4 overflow-hidden">
+        <div class="card-body p-4 p-md-5 bg-white">
+            <div class="row align-items-center gy-4">
+                <div class="col-md-4 text-center border-md-end">
+                    <small class="text-uppercase fw-bold text-muted d-block mb-2">Overall Skill Match Index</small>
+                    <div class="metric-gauge my-2" style="--gauge-percent: {{ match_percentage }}%;">
+                        <div class="metric-gauge-value {% if match_percentage >= 70 %}text-success{% elif match_percentage >= 40 %}text-warning{% else %}text-danger{% endif %}">
+                            {{ match_percentage }}%
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <span class="badge {% if match_percentage >= 70 %}bg-success{% elif match_percentage >= 40 %}bg-warning text-dark{% else %}bg-danger{% endif %} px-3 py-2">
+                            {% if match_percentage >= 70 %}Strong Candidate Match{% elif match_percentage >= 40 %}Moderate Match — Target Gaps{% else %}High Skill Divergence{% endif %}
+                        </span>
+                    </div>
+                    <small class="text-muted d-block mt-2">{{ matching_list|length }} matched out of {{ total_identified }} key competencies</small>
+                </div>
+
+                <div class="col-md-8 ps-md-4">
+                    <h5 class="fw-bold text-dark mb-2">Executive Alignment Summary</h5>
+                    <p class="text-secondary leading-relaxed mb-4">
+                        {{ analysis.explanation or 'Evaluation completed by analyzing technical requirements against verified resume sections.' }}
+                    </p>
+                    <div class="row g-3 text-center">
+                        <div class="col-sm-4">
+                            <div class="p-3 rounded-3 bg-light border border-success border-opacity-25">
+                                <small class="text-success fw-bold d-block text-uppercase mb-1">Matching Skills</small>
+                                <h3 class="fw-bold text-success mb-0">{{ matching_list|length }}</h3>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-3 rounded-3 bg-light border border-danger border-opacity-25">
+                                <small class="text-danger fw-bold d-block text-uppercase mb-1">Missing Skills</small>
+                                <h3 class="fw-bold text-danger mb-0">{{ missing_list|length }}</h3>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-3 rounded-3 bg-light border border-primary border-opacity-25">
+                                <small class="text-primary fw-bold d-block text-uppercase mb-1">Key Action Steps</small>
+                                <h3 class="fw-bold text-primary mb-0">{{ recs_list|length }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3-Column Detailed Competency Breakdown -->
+    <div class="row g-4 mb-4">
+        <!-- 1. Matching Skills (Green) -->
+        <div class="col-lg-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header py-3 bg-success bg-opacity-10 border-bottom border-success border-opacity-25 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold text-success">
+                        <i class="bi bi-check-circle-fill me-2"></i>Matching Proficiencies
+                    </h6>
+                    <span class="badge bg-success">{{ matching_list|length }}</span>
+                </div>
+                <div class="card-body p-3">
+                    {% if matching_list %}
+                        <div class="d-flex flex-column gap-2">
+                            {% for skill in matching_list %}
+                                <div class="p-2 px-3 rounded-3 bg-success bg-opacity-10 border border-success border-opacity-25 d-flex align-items-center gap-2">
+                                    <i class="bi bi-check2 text-success fw-bold"></i>
+                                    <span class="fw-semibold text-dark small">{{ skill }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted small">
+                            <i class="bi bi-info-circle d-block fs-3 mb-2"></i>
+                            No direct matching skills detected.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Missing Skills (Red / Crimson) -->
+        <div class="col-lg-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header py-3 bg-danger bg-opacity-10 border-bottom border-danger border-opacity-25 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold text-danger">
+                        <i class="bi bi-exclamation-octagon-fill me-2"></i>Missing Skills (Gaps)
+                    </h6>
+                    <span class="badge bg-danger">{{ missing_list|length }}</span>
+                </div>
+                <div class="card-body p-3">
+                    {% if missing_list %}
+                        <div class="d-flex flex-column gap-2">
+                            {% for skill in missing_list %}
+                                <div class="p-2 px-3 rounded-3 bg-danger bg-opacity-10 border border-danger border-opacity-25 d-flex align-items-center gap-2">
+                                    <i class="bi bi-x text-danger fw-bold fs-5"></i>
+                                    <span class="fw-semibold text-dark small">{{ skill }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-success small">
+                            <i class="bi bi-trophy-fill d-block fs-3 mb-2"></i>
+                            No significant skill gaps found! Outstanding alignment.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Priority Recommendations (Violet / Indigo) -->
+        <div class="col-lg-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header py-3 bg-primary bg-opacity-10 border-bottom border-primary border-opacity-25 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold text-primary">
+                        <i class="bi bi-lightbulb-fill me-2"></i>Priority Recommendations
+                    </h6>
+                    <span class="badge bg-primary">{{ recs_list|length }}</span>
+                </div>
+                <div class="card-body p-3">
+                    {% if recs_list %}
+                        <div class="d-flex flex-column gap-2">
+                            {% for rec in recs_list %}
+                                <div class="p-3 rounded-3 bg-light border d-flex align-items-start gap-2">
+                                    <div class="stat-icon-wrapper stat-icon-indigo mb-0 flex-shrink-0" style="width: 24px; height: 24px; font-size: 0.75rem; border-radius: 6px;">
+                                        <i class="bi bi-arrow-right"></i>
+                                    </div>
+                                    <div class="text-dark small lh-sm">{{ rec }}</div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted small">
+                            No specific recommendations generated.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Call to Action Banner: Launch Mock Interview -->
+    <div class="card hero-card p-4 p-md-5 text-center mb-5 border-0">
+        <div class="mx-auto" style="max-width: 600px;">
+            <div class="stat-icon-wrapper mx-auto mb-3" style="width: 56px; height: 56px; background: rgba(99, 102, 241, 0.4); color: #FFFFFF; font-size: 1.5rem; border-radius: 14px;">
+                <i class="bi bi-mic-fill"></i>
+            </div>
+            <h3 class="text-white fw-bold mb-2">Ready to Bridge Your Skill Gaps?</h3>
+            <p class="text-white-50 mb-4">
+                The AI Mock Interview engine adapts to your missing skills and generates targeted questions to strengthen your interview readiness.
+            </p>
+            <a href="/interview/setup" class="btn btn-primary btn-lg px-5 shadow-sm">
+                <i class="bi bi-play-circle-fill me-2"></i>Start Tailored Mock Interview Now
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

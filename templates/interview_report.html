@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Performance Assessment Report | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header Banner -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-success bg-opacity-10 text-success small fw-semibold mb-2">
+                <i class="bi bi-file-earmark-check-fill"></i>
+                <span>Comprehensive Evaluation Report</span>
+            </div>
+            <h2 class="fw-bold mb-1">Interview Performance Report</h2>
+            <div class="d-flex flex-wrap gap-2 text-muted small align-items-center">
+                <span class="badge bg-primary">{{ interview.interview_type }}</span>
+                <span class="badge bg-secondary">{{ interview.difficulty }} Level</span>
+                <span>&bull;</span>
+                <span>Target: <strong>{{ interview.job_description.company_name }} &bull; {{ interview.job_description.job_role }}</strong></span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary" onclick="window.print();">
+                <i class="bi bi-printer-fill me-1"></i> Print / Save PDF
+            </button>
+            <a href="/dashboard" class="btn btn-outline-secondary">
+                <i class="bi bi-grid-1x2-fill me-1"></i> Dashboard
+            </a>
+            <a href="/interview/setup" class="btn btn-primary">
+                <i class="bi bi-play-circle-fill me-1"></i> New Interview
+            </a>
+        </div>
+    </div>
+
+    <!-- Top Score & Competency Summary -->
+    <div class="row g-4 mb-4">
+        <!-- Overall Score Card -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100 text-center p-4 bg-white d-flex flex-column justify-content-center">
+                <small class="text-muted fw-bold text-uppercase d-block mb-2">Overall Assessment Score</small>
+                {% set score_100 = (plan.overall_score * 10)|round(0)|int %}
+
+                <div class="metric-gauge my-3" style="--gauge-percent: {{ score_100 }}%;">
+                    <div class="metric-gauge-value {% if score_100 >= 75 %}text-success{% elif score_100 >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                        {{ score_100 }}%
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <span class="badge {% if score_100 >= 75 %}bg-success{% elif score_100 >= 50 %}bg-warning text-dark{% else %}bg-danger{% endif %} px-3 py-2 fs-6">
+                        {% if score_100 >= 75 %}
+                            <i class="bi bi-shield-check me-1"></i> Interview Ready
+                        {% elif score_100 >= 50 %}
+                            <i class="bi bi-arrow-repeat me-1"></i> Needs Targeted Revision
+                        {% else %}
+                            <i class="bi bi-exclamation-triangle me-1"></i> Requires Intensive Prep
+                        {% endif %}
+                    </span>
+                </div>
+                <small class="text-muted">Calculated Raw Average: {{ plan.overall_score }}/10</small>
+            </div>
+        </div>
+
+        <!-- Competency & Skill Progress Breakdown -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100 bg-white">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-bar-chart-fill text-primary me-2"></i>Core Competency Assessment
+                    </h6>
+                    <span class="badge bg-secondary">{{ total_questions_count }} Questions Total</span>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 mb-4">
+                        <div class="col-4">
+                            <div class="p-3 bg-light rounded-3 text-center border">
+                                <small class="text-muted d-block fw-semibold mb-1">Attempted</small>
+                                <h3 class="fw-bold mb-0 text-dark">{{ total_questions_count }}</h3>
+                                <small class="text-success"><i class="bi bi-check-circle-fill me-1"></i>{{ correct_count }} High Score</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-3 bg-light rounded-3 text-center border">
+                                <small class="text-muted d-block fw-semibold mb-1">Domain Depth</small>
+                                <h3 class="fw-bold mb-0 text-primary">
+                                    {% if score_100 >= 70 %}High{% elif score_100 >= 50 %}Medium{% else %}Basic{% endif %}
+                                </h3>
+                                <small class="text-muted">JD alignment</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-3 bg-light rounded-3 text-center border">
+                                <small class="text-muted d-block fw-semibold mb-1">Analytical</small>
+                                <h3 class="fw-bold mb-0 text-info">
+                                    {% if score_100 >= 70 %}Strong{% elif score_100 >= 50 %}Moderate{% else %}Developing{% endif %}
+                                </h3>
+                                <small class="text-muted">Reasoning rigor</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Assessed Skills Progress Meters -->
+                    <h6 class="fw-bold text-muted small text-uppercase mb-3">Domain Skill Proficiencies:</h6>
+                    <div class="d-flex flex-column gap-3">
+                        {% for skill, score in plan.get_skill_scores().items() %}
+                            <div>
+                                <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                    <span class="text-dark">{{ skill }}</span>
+                                    <span class="{% if score >= 7 %}text-success{% elif score >= 5 %}text-warning{% else %}text-danger{% endif %}">
+                                        {{ score }}/10 ({{ (score * 10)|round(0)|int }}%)
+                                    </span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar {% if score >= 7 %}bg-success{% elif score >= 5 %}bg-warning{% else %}bg-danger{% endif %}"
+                                         role="progressbar"
+                                         style="width: {{ (score / 10) * 100 }}%;">
+                                    </div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <p class="text-muted small mb-0">General assessment metrics recorded.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Strengths vs Target Weaknesses -->
+    <div class="row g-4 mb-4">
+        <!-- Strong Skills -->
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm bg-white">
+                <div class="card-header bg-success bg-opacity-10 border-bottom border-success border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold text-success">
+                        <i class="bi bi-shield-check me-2"></i>Demonstrated Strengths
+                    </h6>
+                    <span class="badge bg-success">{{ plan.get_strong_skills()|length }}</span>
+                </div>
+                <div class="card-body p-3">
+                    <div class="d-flex flex-column gap-2">
+                        {% for skill in plan.get_strong_skills() %}
+                            <div class="p-2 px-3 rounded-3 bg-success bg-opacity-10 border border-success border-opacity-25 d-flex align-items-center gap-2">
+                                <i class="bi bi-check2 text-success fw-bold"></i>
+                                <span class="fw-semibold text-dark small">{{ skill }}</span>
+                            </div>
+                        {% else %}
+                            <p class="text-muted small mb-0 p-3 text-center">Take more interview rounds to establish consistent strength markers.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weak Skills -->
+        <div class="col-md-6">
+            <div class="card h-100 border-0 shadow-sm bg-white">
+                <div class="card-header bg-danger bg-opacity-10 border-bottom border-danger border-opacity-25 py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold text-danger">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Identified Weak Areas
+                    </h6>
+                    <span class="badge bg-danger">{{ plan.get_weak_skills()|length }}</span>
+                </div>
+                <div class="card-body p-3">
+                    <div class="d-flex flex-column gap-2">
+                        {% for skill in plan.get_weak_skills() %}
+                            <div class="p-2 px-3 rounded-3 bg-danger bg-opacity-10 border border-danger border-opacity-25 d-flex align-items-center justify-content-between gap-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-arrow-right-circle-fill text-danger"></i>
+                                    <span class="fw-semibold text-dark small">{{ skill }}</span>
+                                </div>
+                                <a href="/practice/setup" class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size: 0.75rem;">Drill Topic</a>
+                            </div>
+                        {% else %}
+                            <p class="text-muted small mb-0 p-3 text-center">No major weaknesses identified! Excellent performance.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Personalized Improvement Plan Roadmap -->
+    <div class="card shadow-sm border-0 mb-4 bg-white">
+        <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-compass me-2"></i>Personalized Improvement Roadmap
+            </h5>
+            <span class="badge bg-white text-primary fw-bold">Action Plan</span>
+        </div>
+        <div class="card-body p-4 p-md-5">
+            <p class="text-muted mb-4">
+                Tailored recommendations curated to maximize your placement readiness before your next real interview:
+            </p>
+            <div class="d-flex flex-column gap-3 mb-4">
+                {% for action in plan.get_action_items() %}
+                    <div class="p-3 rounded-3 bg-light border-start border-4 border-primary border shadow-xs d-flex align-items-start gap-3">
+                        <div class="stat-icon-wrapper stat-icon-indigo mb-0 flex-shrink-0" style="width: 32px; height: 32px; font-size: 0.9rem; border-radius: 8px;">
+                            0{{ loop.index }}
+                        </div>
+                        <div class="text-dark fw-medium pt-1 small lh-base">{{ action }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="p-4 rounded-3 bg-primary bg-opacity-10 border border-primary border-opacity-25 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h6 class="fw-bold text-dark mb-1">Ready for dedicated practice?</h6>
+                    <small class="text-muted">Drill down on individual weak topics or launch another round.</small>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="/practice/setup" class="btn btn-warning fw-semibold shadow-sm">
+                        <i class="bi bi-bullseye me-1"></i> Skill Drill Practice &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Question-by-Question Detailed Review -->
+    <div class="card shadow-sm border-0 mb-5 bg-white">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold text-dark">
+                <i class="bi bi-list-check text-primary me-2"></i>Question-by-Question Evaluation Review
+            </h5>
+            <span class="badge bg-secondary">{{ questions|length }} Answers</span>
+        </div>
+        <div class="card-body p-4">
+            {% for q in questions %}
+                <div class="border rounded-3 p-3 p-md-4 mb-3 bg-light shadow-xs">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+                        <span class="fw-bold text-primary">Question {{ loop.index }}:</span>
+                        <span class="badge {% if q.overall_score >= 8 %}bg-success{% elif q.overall_score >= 5 %}bg-warning text-dark{% else %}bg-danger{% endif %} px-3 py-1">
+                            Score: {{ q.overall_score }}/10
+                        </span>
+                    </div>
+                    <h6 class="mb-3 text-dark fw-bold lh-base">{{ q.question_text }}</h6>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <small class="text-muted fw-bold d-block text-uppercase mb-1">Your Submitted Response:</small>
+                            <div class="p-3 bg-white rounded-3 border small text-secondary" style="max-height: 150px; overflow-y: auto; white-space: pre-wrap; line-height: 1.5;">
+                                {{ q.user_answer or "No answer provided." }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted fw-bold d-block text-uppercase mb-1">Model Solution &amp; Key Takeaways:</small>
+                            <div class="p-3 bg-white rounded-3 border small text-dark" style="max-height: 150px; overflow-y: auto; line-height: 1.5;">
+                                {{ q.get_explanation() or "Ensure focus on technical precision and STAR methodology." }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

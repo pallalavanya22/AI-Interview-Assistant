@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Resume Management | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Page Header Banner -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-primary bg-opacity-10 text-primary small fw-semibold mb-2">
+                <i class="bi bi-file-earmark-person-fill"></i>
+                <span>Document Ingestion &amp; NLP Parsing</span>
+            </div>
+            <h2 class="fw-bold mb-1">Resume Management</h2>
+            <p class="text-muted small mb-0">Upload your resume to extract skills, project achievements, and experience for adaptive interview tailoring.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/skill-gap" class="btn btn-outline-primary">
+                <i class="bi bi-lightning-charge-fill me-1"></i> Skill Gap AI
+            </a>
+            <a href="/interview/setup" class="btn btn-primary">
+                <i class="bi bi-play-circle-fill me-1"></i> Start Interview
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Upload Form Column -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 border-bottom">
+                    <h5 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-cloud-arrow-up-fill text-primary me-2"></i>Upload New Resume
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="/resume" enctype="multipart/form-data" data-loading-text="Parsing Resume with NLP...">
+                        <!-- Drag & Drop Zone -->
+                        <div class="upload-dropzone mb-3" onclick="document.getElementById('resumeFileInput').click();">
+                            <input type="file" id="resumeFileInput" name="file" accept=".pdf,.docx" required class="d-none">
+                            <div class="upload-dropzone-icon">
+                                <i class="bi bi-file-earmark-arrow-up"></i>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-1">Drag &amp; drop your resume here</h6>
+                            <p class="text-muted small mb-2">or <span class="text-primary fw-semibold text-decoration-underline">browse files</span> from your computer</p>
+                            <div class="d-inline-flex gap-2">
+                                <span class="badge bg-secondary">PDF</span>
+                                <span class="badge bg-secondary">DOCX</span>
+                                <span class="badge bg-secondary">Max 5MB</span>
+                            </div>
+                            <div class="file-chosen-name mt-2"></div>
+                        </div>
+
+                        <div class="card bg-light border-0 p-3 mb-4">
+                            <h6 class="fw-bold small text-dark mb-2">
+                                <i class="bi bi-info-circle-fill text-primary me-1"></i>Parsing Guidelines:
+                            </h6>
+                            <ul class="text-muted small mb-0 ps-3">
+                                <li>Ensure text is selectable (not a scanned image).</li>
+                                <li>Include clear section headers like <em>Technical Skills</em>, <em>Projects</em>, and <em>Experience</em>.</li>
+                                <li>Clean text extraction directly fuels your interview question engine.</li>
+                            </ul>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 btn-lg fw-bold shadow-sm">
+                            <i class="bi bi-magic me-2"></i>Upload &amp; Extract Text
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Saved Resumes List Column -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0 fw-bold text-dark">
+                            <i class="bi bi-collection-fill text-primary me-2"></i>Saved Resumes
+                        </h5>
+                    </div>
+                    <span class="badge bg-primary">{{ resumes|length }} Saved</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if resumes %}
+                        <div class="list-group list-group-flush">
+                            {% for resume in resumes %}
+                                <div class="list-group-item p-3 p-md-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                                    <div class="d-flex align-items-start gap-3">
+                                        <div class="stat-icon-wrapper stat-icon-indigo mb-0 flex-shrink-0" style="width: 44px; height: 44px; font-size: 1.25rem;">
+                                            <i class="bi bi-file-earmark-text-fill"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="fw-bold mb-1 text-dark">{{ resume.filename }}</h6>
+                                            <div class="d-flex flex-wrap gap-2 text-muted small align-items-center">
+                                                <span><i class="bi bi-calendar3 me-1"></i>{{ resume.uploaded_at.strftime('%b %d, %Y - %I:%M %p') }}</span>
+                                                <span>&bull;</span>
+                                                {% if resume.extracted_text %}
+                                                    <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Text Extracted ({{ resume.extracted_text|length }} chars)</span>
+                                                {% else %}
+                                                    <span class="text-warning"><i class="bi bi-exclamation-triangle-fill me-1"></i>No text extracted</span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-2 align-self-end align-self-md-center">
+                                        <a href="/resume/view/{{ resume.id }}" class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-eye-fill me-1"></i> View Text
+                                        </a>
+                                        <a href="/skill-gap" class="btn btn-outline-secondary btn-sm" title="Analyze against a JD">
+                                            <i class="bi bi-lightning-charge me-1"></i> Skill Gap
+                                        </a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="p-5 text-center text-muted">
+                            <div class="stat-icon-wrapper stat-icon-indigo mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.75rem;">
+                                <i class="bi bi-file-earmark-arrow-up"></i>
+                            </div>
+                            <h5 class="fw-bold text-dark mb-1">No Resumes Uploaded Yet</h5>
+                            <p class="text-muted small mb-3">Upload your first resume using the form on the left to start parsing your technical skills.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

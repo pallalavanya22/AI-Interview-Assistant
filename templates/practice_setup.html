@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Skill Practice Setup | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-warning bg-opacity-10 text-warning-dark small fw-semibold mb-2">
+                <i class="bi bi-bullseye"></i>
+                <span>Adaptive Domain Practice Engine</span>
+            </div>
+            <h2 class="fw-bold mb-1">Targeted Skill Practice</h2>
+            <p class="text-muted small mb-0">Select from 54 cutting-edge industry domains, choose question volume (5 to 50), and test your readiness with real-time AI feedback.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/interview/setup" class="btn btn-outline-primary">
+                <i class="bi bi-mic-fill me-1"></i> Full Mock Interview
+            </a>
+            <a href="/dashboard" class="btn btn-outline-secondary">
+                <i class="bi bi-speedometer2 me-1"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <form method="POST" action="/practice/setup" id="practiceSetupForm">
+        <input type="hidden" name="domain" id="selectedDomainInput" value="Python" required>
+
+        <!-- Top Configuration Bar: Difficulty & Question Count -->
+        <div class="card shadow-sm border-0 mb-4 bg-white">
+            <div class="card-body p-4">
+                <div class="row g-4 align-items-center">
+                    <!-- Selected Domain Preview -->
+                    <div class="col-lg-4 col-md-12">
+                        <small class="text-muted text-uppercase fw-bold d-block mb-1">Currently Selected Domain:</small>
+                        <div class="d-flex align-items-center gap-3 p-2 px-3 rounded-3 bg-light border">
+                            <div id="selectedDomainIcon" class="category-icon stat-icon-cyan" style="width: 42px; height: 42px; font-size: 1.3rem;">
+                                <i class="bi bi-filetype-py"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-0 fw-bold text-dark" id="selectedDomainText">Python</h5>
+                                <small class="text-muted" id="selectedDomainCategory">Programming &amp; Development</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question Count Selector -->
+                    <div class="col-lg-5 col-md-7">
+                        <label class="form-label fw-bold text-dark small text-uppercase mb-2">
+                            <i class="bi bi-list-ol text-primary me-1"></i>Number of Questions:
+                        </label>
+                        <div class="d-flex flex-wrap gap-2" role="group">
+                            {% for cnt in allowed_counts %}
+                                <input type="radio" class="btn-check" name="total_questions" id="count_{{ cnt }}" value="{{ cnt }}" {% if cnt == 10 %}checked{% endif %}>
+                                <label class="btn btn-outline-primary fw-semibold px-3" for="count_{{ cnt }}">
+                                    {{ cnt }} Qs
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Difficulty Level Selector -->
+                    <div class="col-lg-3 col-md-5">
+                        <label class="form-label fw-bold text-dark small text-uppercase mb-2">
+                            <i class="bi bi-bar-chart-steps text-warning me-1"></i>Difficulty Level:
+                        </label>
+                        <select name="difficulty" class="form-select form-select-lg fw-semibold" style="font-size: 0.95rem;">
+                            <option value="Beginner">Beginner (Foundations)</option>
+                            <option value="Intermediate" selected>Intermediate (Standard)</option>
+                            <option value="Advanced">Advanced (In-Depth)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diagnostic Suggestions (if available) -->
+        {% if suggested_skills %}
+            <div class="card bg-warning bg-opacity-10 border border-warning border-opacity-25 p-3 mb-4">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-2">
+                    <small class="text-warning-dark fw-bold text-uppercase">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Recommended Focus Areas from Recent Diagnostic Interviews:
+                    </small>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for sk in suggested_skills %}
+                        <button type="button" class="btn btn-sm btn-outline-warning text-dark bg-white border-warning fw-semibold shadow-xs" onclick="selectDomainByName('{{ sk }}')">
+                            <i class="bi bi-arrow-repeat text-warning me-1"></i> {{ sk }}
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Domain Selection Section -->
+        <div class="card shadow-sm border-0 mb-4 bg-white">
+            <div class="card-header bg-white py-3 border-bottom d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h5 class="mb-0 fw-bold text-dark">
+                        <i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Choose From 54 Practice Domains
+                    </h5>
+                    <small class="text-muted">Click any domain card to select it for your practice session</small>
+                </div>
+                <!-- Search Filter Input -->
+                <div class="col-md-4 col-12">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="domainSearchInput" class="form-control bg-light border-start-0" placeholder="Search Python, RAG, SQL, AWS, LLMs...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Filter Tabs -->
+            <div class="px-4 pt-3 border-bottom bg-light bg-opacity-50">
+                <ul class="nav nav-pills gap-2 pb-3 flex-nowrap overflow-auto" id="categoryFilterTabs" style="white-space: nowrap;">
+                    <li class="nav-item">
+                        <button type="button" class="nav-link active fw-semibold small py-1 px-3" data-category="all">
+                            All Domains (54)
+                        </button>
+                    </li>
+                    {% for cat in categories %}
+                        <li class="nav-item">
+                            <button type="button" class="nav-link fw-semibold small py-1 px-3 text-secondary" data-category="{{ cat }}">
+                                {{ cat }}
+                            </button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="card-body p-4">
+                <!-- Domain Cards Grid -->
+                <div class="row g-3" id="domainCardsGrid">
+                    {% for d in domains_catalog %}
+                        <div class="col-12 col-sm-6 col-lg-4 col-xl-3 domain-card-wrapper" data-category="{{ d.category }}" data-name="{{ d.name|lower }}">
+                            <div class="card h-100 domain-select-card border p-3 rounded-3 {% if loop.first %}border-primary bg-primary bg-opacity-10 active-domain-card{% endif %}"
+                                 onclick="chooseDomain('{{ d.name }}', '{{ d.category }}', '{{ d.icon }}', '{{ d.color }}', this)"
+                                 style="cursor: pointer; transition: all 0.2s;">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="category-icon {{ d.color }} flex-shrink-0" style="width: 40px; height: 40px; font-size: 1.2rem;">
+                                        <i class="bi {{ d.icon }}"></i>
+                                    </div>
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <h6 class="fw-bold mb-1 text-dark text-truncate">{{ d.name }}</h6>
+                                        <p class="text-muted small mb-0 lh-sm" style="font-size: 0.8rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                            {{ d.description }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Empty state for search -->
+                <div id="noDomainsFound" class="text-center py-5 d-none">
+                    <i class="bi bi-search text-muted display-4 d-block mb-3"></i>
+                    <h5 class="fw-bold text-dark">No matching domains found</h5>
+                    <p class="text-muted small">Try searching for broader keywords like "AI", "Cloud", "Data", or "Web".</p>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="resetDomainFilters()">Clear Filters</button>
+                </div>
+            </div>
+
+            <div class="card-footer bg-white py-3 border-top d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3">
+                <span class="text-muted small">
+                    <i class="bi bi-shield-check text-success me-1"></i> Questions include MCQs, Conceptual, Coding &amp; Scenario drills.
+                </span>
+                <button type="submit" id="startPracticeBtn" class="btn btn-warning btn-lg px-5 fw-bold shadow-sm">
+                    <span id="startSpinner" class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true"></span>
+                    <span id="startText"><i class="bi bi-play-circle-fill me-1"></i>Start Practice Session &rarr;</span>
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+function chooseDomain(name, category, icon, color, cardElement) {
+    document.getElementById('selectedDomainInput').value = name;
+    document.getElementById('selectedDomainText').textContent = name;
+    document.getElementById('selectedDomainCategory').textContent = category;
+
+    var iconContainer = document.getElementById('selectedDomainIcon');
+    iconContainer.className = 'category-icon ' + color;
+    iconContainer.innerHTML = '<i class="bi ' + icon + '"></i>';
+
+    // Highlight card
+    document.querySelectorAll('.domain-select-card').forEach(function(el) {
+        el.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10', 'active-domain-card');
+    });
+    cardElement.classList.add('border-primary', 'bg-primary', 'bg-opacity-10', 'active-domain-card');
+}
+
+function selectDomainByName(name) {
+    var cards = document.querySelectorAll('.domain-card-wrapper');
+    for (var i = 0; i < cards.length; i++) {
+        var cardName = cards[i].getAttribute('data-name');
+        if (cardName === name.toLowerCase()) {
+            cards[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            var innerCard = cards[i].querySelector('.domain-select-card');
+            if (innerCard) innerCard.click();
+            break;
+        }
+    }
+}
+
+function resetDomainFilters() {
+    var searchInput = document.getElementById('domainSearchInput');
+    if (searchInput) searchInput.value = '';
+
+    document.querySelectorAll('#categoryFilterTabs .nav-link').forEach(function(tab) {
+        tab.classList.remove('active', 'text-white');
+        tab.classList.add('text-secondary');
+        if (tab.getAttribute('data-category') === 'all') {
+            tab.classList.add('active', 'text-white');
+            tab.classList.remove('text-secondary');
+        }
+    });
+
+    filterCards('all', '');
+}
+
+function filterCards(category, query) {
+    var wrappers = document.querySelectorAll('.domain-card-wrapper');
+    var visibleCount = 0;
+    query = (query || '').toLowerCase().trim();
+
+    wrappers.forEach(function(wrap) {
+        var cardCat = wrap.getAttribute('data-category');
+        var cardName = wrap.getAttribute('data-name');
+
+        var matchCategory = (category === 'all' || cardCat === category);
+        var matchQuery = (!query || cardName.includes(query) || cardCat.toLowerCase().includes(query));
+
+        if (matchCategory && matchQuery) {
+            wrap.classList.remove('d-none');
+            visibleCount++;
+        } else {
+            wrap.classList.add('d-none');
+        }
+    });
+
+    var noFound = document.getElementById('noDomainsFound');
+    if (noFound) {
+        if (visibleCount === 0) {
+            noFound.classList.remove('d-none');
+        } else {
+            noFound.classList.add('d-none');
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    var searchInput = document.getElementById('domainSearchInput');
+    var currentCat = 'all';
+
+    // Tab filtering
+    document.querySelectorAll('#categoryFilterTabs .nav-link').forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('#categoryFilterTabs .nav-link').forEach(function(t) {
+                t.classList.remove('active', 'text-white');
+                t.classList.add('text-secondary');
+            });
+            this.classList.add('active', 'text-white');
+            this.classList.remove('text-secondary');
+            currentCat = this.getAttribute('data-category');
+            filterCards(currentCat, searchInput ? searchInput.value : '');
+        });
+    });
+
+    // Search filtering
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            filterCards(currentCat, this.value);
+        });
+    }
+
+    // Submit debounce & loading
+    var form = document.getElementById('practiceSetupForm');
+    var btn = document.getElementById('startPracticeBtn');
+    var spinner = document.getElementById('startSpinner');
+    var text = document.getElementById('startText');
+
+    if (form && btn) {
+        form.addEventListener('submit', function() {
+            btn.disabled = true;
+            if (spinner) spinner.classList.remove('d-none');
+            if (text) text.innerHTML = ' Generating Questions... Please wait';
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Job Description: {{ jd.company_name }} - {{ jd.job_role }} | CareerPulse AI{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Header -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-cyan bg-opacity-10 text-info small fw-semibold mb-2">
+                <i class="bi bi-briefcase-fill"></i>
+                <span>Job Description Details</span>
+            </div>
+            <h2 class="fw-bold mb-1">{{ jd.company_name }} &bull; {{ jd.job_role }}</h2>
+            <p class="text-muted small mb-0">Added on {{ jd.created_at.strftime('%B %d, %Y') }}</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/jd" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back to JDs
+            </a>
+            <a href="/skill-gap" class="btn btn-primary">
+                <i class="bi bi-lightning-charge-fill me-1"></i> Match Against Resume
+            </a>
+        </div>
+    </div>
+
+    <!-- Document Card -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                {% if jd.filename %}
+                    <span class="badge bg-secondary"><i class="bi bi-paperclip me-1"></i>{{ jd.filename }}</span>
+                {% else %}
+                    <span class="badge bg-secondary"><i class="bi bi-textarea-t me-1"></i>Pasted Text</span>
+                {% endif %}
+                <span class="text-muted small">&bull; {{ jd.jd_text|length }} Characters</span>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('jdTextContent').innerText); alert('Job description copied to clipboard!');">
+                <i class="bi bi-clipboard me-1"></i> Copy Requirements
+            </button>
+        </div>
+        <div class="card-body p-4">
+            {% if jd.jd_text %}
+                <div class="p-4 rounded-3 bg-light border font-monospace text-dark" style="font-size: 0.92rem; line-height: 1.7; white-space: pre-wrap; max-height: 70vh; overflow-y: auto;" id="jdTextContent">{{ jd.jd_text }}</div>
+            {% else %}
+                <div class="alert alert-warning py-4 text-center">
+                    <i class="bi bi-exclamation-triangle-fill fs-3 text-warning d-block mb-2"></i>
+                    <h5 class="fw-bold text-dark mb-1">No Text Found</h5>
+                    <p class="text-muted small mb-3">This job description appears to be empty.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
